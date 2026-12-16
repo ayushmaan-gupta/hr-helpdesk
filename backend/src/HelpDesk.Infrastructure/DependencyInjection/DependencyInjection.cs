@@ -1,6 +1,7 @@
 
 using HelpDesk.Infrastructure.Identity;
 using HelpDesk.Infrastructure.Persistence;
+using HelpDesk.Application.Features.Authentication.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +14,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructureServices(
         this IServiceCollection services,
         IConfiguration configuration)
+    {
+        services.AddScoped<IAuthenticationService, AuthenticationService>();
     {
         services.AddDbContext<HelpDeskDbContext>(options =>
             options.UseNpgsql(
@@ -41,8 +44,11 @@ public static class DependencyInjection
                 options.User.RequireUniqueEmail = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<HelpDeskDbContext>();
+            .AddEntityFrameworkStores<HelpDeskDbContext>()
+            .AddSignInManager();
 
+
+services.AddScoped<IAuthenticationService, AuthenticationService>();
         return services;
     }
-}
+}}
