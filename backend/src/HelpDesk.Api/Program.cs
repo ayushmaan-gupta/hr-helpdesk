@@ -5,10 +5,18 @@ using HelpDesk.Infrastructure.DependencyInjection;
 using HelpDesk.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using HelpDesk.Api.Filters;
+using HelpDesk.Api.Exceptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddScoped<ValidationFilter>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.AddService<ValidationFilter>();
+});
 builder.Services.AddOpenApi();
 
 builder.Services.AddApplicationServices();
@@ -51,6 +59,7 @@ builder.Services
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
 
