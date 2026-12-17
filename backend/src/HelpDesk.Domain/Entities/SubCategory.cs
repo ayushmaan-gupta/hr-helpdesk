@@ -48,6 +48,25 @@ public class SubCategory : BaseEntity
         IsConfidential = isConfidential;
         RequiresAttachment = requiresAttachment;
     }
+    public void UpdateDetails(
+    string name,
+    string description,
+    Priority defaultPriority,
+    int slaWorkingDays,
+    bool requiresApproval,
+    bool isConfidential,
+    bool requiresAttachment)
+{
+    Name = name;
+    Description = description;
+    DefaultPriority = defaultPriority;
+    SlaWorkingDays = slaWorkingDays;
+    RequiresApproval = requiresApproval;
+    IsConfidential = isConfidential;
+    RequiresAttachment = requiresAttachment;
+
+    UpdateTimestamp();
+}
 
     public void Deactivate()
     {

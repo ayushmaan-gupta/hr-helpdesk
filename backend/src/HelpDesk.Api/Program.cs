@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using HelpDesk.Api.Filters;
 using HelpDesk.Api.Exceptions;
+using HelpDesk.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +63,14 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
+await CategorySeeder.SeedAsync(app.Services);
+
+if (app.Environment.IsDevelopment())
+{
+    await AdminUserSeeder.SeedAsync(
+        app.Services,
+        app.Configuration);
+}
 
 if (app.Environment.IsDevelopment())
 {

@@ -1,0 +1,14 @@
+using HelpDesk.Domain.Enums;
+
+namespace HelpDesk.Application.Features.Categories.DTOs;
+
+public class UpdateSubCategoryRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public Priority DefaultPriority { get; set; }
+    public int SlaWorkingDays { get; set; }
+    public bool RequiresApproval { get; set; }
+    public bool IsConfidential { get; set; }
+    public bool RequiresAttachment { get; set; }
+}
