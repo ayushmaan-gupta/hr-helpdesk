@@ -493,3 +493,6 @@ dist/
 coverage/
 TestResults/
 storage/
+
+# User-uploaded files
+backend/src/HelpDesk.Api/App_Data/

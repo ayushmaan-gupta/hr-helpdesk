@@ -1,4 +1,3 @@
-
 using HelpDesk.Domain.Common;
 using HelpDesk.Domain.Enums;
 
@@ -28,6 +27,25 @@ public class HelpDeskRequest : BaseEntity
 
     public bool IsConfidential { get; private set; }
 
+    // Employment Letter details
+    public string? LetterType { get; private set; }
+
+    public string? LetterPurpose { get; private set; }
+
+    public string? LetterAddressee { get; private set; }
+
+    // Employee Record Update details
+    public string? ChangedField { get; private set; }
+
+    public string? OldValue { get; private set; }
+
+    public string? NewValue { get; private set; }
+
+    // Leave and Attendance Correction details
+    public DateOnly? CorrectionDate { get; private set; }
+
+    public string? InternalSystemReference { get; private set; }
+
     private HelpDeskRequest()
     {
     }
@@ -39,7 +57,16 @@ public class HelpDeskRequest : BaseEntity
         Guid requesterId,
         Guid subCategoryId,
         Priority priority,
-        bool isConfidential = false)
+        bool isConfidential = false,
+        bool requiresApproval = false,
+        string? letterType = null,
+        string? letterPurpose = null,
+        string? letterAddressee = null,
+        string? changedField = null,
+        string? oldValue = null,
+        string? newValue = null,
+        DateOnly? correctionDate = null,
+        string? internalSystemReference = null)
     {
         ReferenceNumber = referenceNumber;
         Title = title;
@@ -48,6 +75,21 @@ public class HelpDeskRequest : BaseEntity
         SubCategoryId = subCategoryId;
         Priority = priority;
         IsConfidential = isConfidential;
+
+        LetterType = letterType;
+        LetterPurpose = letterPurpose;
+        LetterAddressee = letterAddressee;
+
+        ChangedField = changedField;
+        OldValue = oldValue;
+        NewValue = newValue;
+
+        CorrectionDate = correctionDate;
+        InternalSystemReference = internalSystemReference;
+
+        Status = requiresApproval
+            ? RequestStatus.WaitingForApproval
+            : RequestStatus.New;
     }
 
     public void AssignTo(Guid assigneeId)

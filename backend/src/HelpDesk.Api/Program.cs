@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using HelpDesk.Api.Filters;
 using HelpDesk.Api.Exceptions;
 using HelpDesk.Infrastructure.Persistence;
+using HelpDesk.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddSingleton<LocalFileStorageService>();
 
 // JWT configuration
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"]

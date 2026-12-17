@@ -7,6 +7,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using HelpDesk.Application.Features.Categories.Interfaces;
 using HelpDesk.Infrastructure.Features.Categories;
+using HelpDesk.Application.Features.Requests.Interfaces;
+using HelpDesk.Infrastructure.Features.Requests;
 
 namespace HelpDesk.Infrastructure.DependencyInjection;
 
@@ -43,6 +45,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<ISubCategoryService, SubCategoryService>();
+        services.AddScoped<IRequestService, RequestService>();
 
         return services;
     }

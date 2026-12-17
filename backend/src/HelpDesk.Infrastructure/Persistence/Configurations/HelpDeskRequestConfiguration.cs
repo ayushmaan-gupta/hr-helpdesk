@@ -1,4 +1,3 @@
-
 using HelpDesk.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -42,6 +41,33 @@ public class HelpDeskRequestConfiguration
 
         builder.Property(r => r.DueAtUtc)
             .HasColumnType("timestamp with time zone");
+
+        // Employment Letter fields
+        builder.Property(r => r.LetterType)
+            .HasMaxLength(100);
+
+        builder.Property(r => r.LetterPurpose)
+            .HasMaxLength(500);
+
+        builder.Property(r => r.LetterAddressee)
+            .HasMaxLength(200);
+
+        // Employee Record Update fields
+        builder.Property(r => r.ChangedField)
+            .HasMaxLength(100);
+
+        builder.Property(r => r.OldValue)
+            .HasMaxLength(1000);
+
+        builder.Property(r => r.NewValue)
+            .HasMaxLength(1000);
+
+        // Leave and Attendance Correction fields
+        builder.Property(r => r.CorrectionDate)
+            .HasColumnType("date");
+
+        builder.Property(r => r.InternalSystemReference)
+            .HasMaxLength(100);
 
         builder.HasOne(r => r.SubCategory)
             .WithMany()
