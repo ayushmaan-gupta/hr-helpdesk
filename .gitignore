@@ -47,6 +47,11 @@ Generated\ Files/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
 # NUnit
 *.VisualState.xml
 TestResult.xml
@@ -488,3 +493,8 @@ dist/
 coverage/
 TestResults/
 storage/
+
+# Local runtime files
+*.log
+*.err
+**/App_Data/
