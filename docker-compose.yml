@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: hr-helpdesk-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Free test mail server: nothing is delivered to real inboxes. Open http://localhost:5080
+  smtp4dev:
+    image: rnwood/smtp4dev:latest
+    container_name: hr-helpdesk-mail
+    restart: unless-stopped
+    ports:
+      - "5080:80"
+      - "2525:25"
+
+  api:
+    build: ./backend
+    container_name: hr-helpdesk-api
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - smtp4dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__SecretKey: ${JWT_SECRET_KEY}
+      Jwt__Issuer: HelpDesk.Api
+      Jwt__Audience: HelpDesk.Web
+      App__BaseUrl: http://localhost:4200
+      Cors__Origins: http://localhost:4200
+      Smtp__Host: smtp4dev
+      Smtp__Port: "25"
+      Seed__Password: ${SEED_PASSWORD}
+      Seed__DemoData: ${SEED_DEMO_DATA}
+      Storage__Root: /app/storage
+      Testing__EnableTestEndpoints: ${ENABLE_TEST_ENDPOINTS}
+      Swagger__Enabled: "true"
+      Ai__ApiKey: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "5163:8080"
+    volumes:
+      - uploads:/app/storage
+
+  web:
+    build: ./frontend
+    container_name: hr-helpdesk-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "4200:80"
+
+volumes:
+  postgres_data:
+  uploads:
