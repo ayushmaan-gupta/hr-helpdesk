@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { RequestsApi } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
 import { canShowDemoRequests, DEMO_REQUEST_ERROR } from '../../core/config';
+import { DashboardRefreshService } from '../../core/dashboard-refresh.service';
 import { toApiError } from '../../core/http';
 import { DETAIL_LABEL, timeAgo } from '../../core/labels';
 import { Paged, RequestDetail, RequestListItem } from '../../core/models';
@@ -91,6 +92,7 @@ import { PagerComponent } from '../../shared/pager.component';
 export class ApprovalsComponent {
   private api = inject(RequestsApi);
   private auth = inject(AuthService);
+  private dashboardRefresh = inject(DashboardRefreshService);
   private fb = inject(FormBuilder);
   private toast = inject(ToastService);
 
@@ -145,7 +147,8 @@ export class ApprovalsComponent {
     this.api.decide(this.current()!.id, approve, reason || undefined).subscribe({
       next: () => {
         this.busy.set(false);
-        this.toast.success(approve ? 'Approved. It will be assigned to an HR agent.' : 'Rejected. The requester has been told why.');
+        this.toast.success(approve ? 'Approved. It will be assigned to an assignee.' : 'Rejected. The requester has been told why.');
+        this.dashboardRefresh.notifyChanged();
         this.closeReview();
         this.load();
       },

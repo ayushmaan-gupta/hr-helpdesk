@@ -36,7 +36,7 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
           <span class="empty-mark" style="background:var(--coral-soft);color:var(--coral)"><app-icon name="alert" [size]="26" /></span>
           <h3>{{ notFound() ? 'Request not found' : 'We could not load requests' }}</h3>
           <p>{{ notFound() ? 'It may not exist, or you may not have access to it.' : error() }}</p>
-          <a class="btn" routerLink="/">Go to my requests</a>
+          <a class="btn" routerLink="/">Go to your request list</a>
         </div>
       } @else if (!d()) {
         <div class="card card-pad stack"><div class="skeleton" style="height:28px;width:40%"></div><div class="skeleton" style="height:90px"></div><div class="skeleton" style="height:200px"></div></div>
@@ -364,7 +364,7 @@ export class RequestDetailComponent {
     out.push({
       label: 'In progress',
       state: rejected ? 'todo' : st === 'Resolved' ? 'done' : worked ? 'current' : 'todo',
-      note: st === 'Blocked' ? 'Blocked, waiting on you or HR' : st === 'Reopened' ? 'Reopened' : pre && !rejected ? (r.summary.assigneeName ? 'Assigned' : 'Waiting for an HR agent') : undefined
+      note: st === 'Blocked' ? 'Blocked, waiting on you or HR' : st === 'Reopened' ? 'Reopened' : pre && !rejected ? (r.summary.assigneeName ? 'Assigned' : 'Waiting for an assignee') : undefined
     });
     out.push({ label: rejected ? 'Closed' : 'Resolved', state: st === 'Resolved' ? (rejected ? 'bad' : 'done') : 'todo' });
     return out;

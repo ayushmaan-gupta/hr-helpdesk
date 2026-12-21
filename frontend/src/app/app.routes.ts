@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
 import { authGuard, guestGuard, roleGuard } from './core/guards';
+import { AuthService } from './core/auth.service';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
@@ -8,7 +10,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell.component').then(m => m.ShellComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'my-requests' },
+      { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).landing() },
+      {
+        path: 'notifications', title: 'Notifications',
+        loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent)
+      },
       {
         path: 'my-requests', title: 'My requests',
         loadComponent: () => import('./features/requests/request-list.component').then(m => m.RequestListComponent),

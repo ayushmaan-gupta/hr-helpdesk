@@ -1,12 +1,12 @@
 # HR HelpDesk
 
-A ticket system where employees raise HR requests (letters, benefits, records, private matters) and HR agents resolve them.
+A ticket system where employees raise HR requests (letters, benefits, records, private matters) and HR assignees resolve them.
 ASP.NET Core 10 (Clean Architecture) + PostgreSQL + Angular 22.
 
 | Role | Lands on | Can do |
 |---|---|---|
 | Requester | My requests | Raise requests, reply, upload proof, reopen resolved requests |
-| Assignee (HR agent) | Assigned to me | Work the queue, change status and priority (with reason), internal notes, upload the finished letter, AI draft |
+| Assignee | Assigned to me | Work the queue, change status and priority (with reason), internal notes, upload the finished letter, AI draft |
 | HR Manager | Pending approvals | Approve or reject letters and certificates (never their own) |
 | Admin | Dashboard | Users, roles, request types, assignments, monitoring, reports, activity log |
 
@@ -95,18 +95,18 @@ Infrastructure services; controllers only call services and return DTOs.
 
 `New → In progress → Blocked / Waiting for approval → Resolved → Reopened → In progress`. Invalid moves return **409**, permission problems **403**.
 
-- Employment Letters start in *Waiting for approval* and e-mail the HR Manager. Approval auto-assigns an agent and moves to *In progress*;
+- Employment Letters start in *Waiting for approval* and e-mail the HR Manager. Approval auto-assigns an assignee and moves to *In progress*;
   if nobody is available it returns to *New* and Admin is e-mailed. **Rejection closes the request** (the brief has no "Rejected" status),
   records the reason, and a rejected request cannot be reopened.
-- Other requests are auto-assigned (fewest open requests, ties to the longest-idle agent) and stay *New* until the agent starts work.
+- Other requests are auto-assigned (fewest open requests, ties to the longest-idle assignee) and stay *New* until the assignee starts work.
 - A letter cannot be resolved until the finished PDF is uploaded.
 - When a requester answers a *Blocked* request, it moves back to *In progress*.
 - Deadlines use working days (weekends skipped; optional holidays via `Sla__Holidays=2026-12-25,2027-01-26`).
 
 ### Security decisions
 
-- **Other people's requests return 404, not 403**, so a request's existence is never revealed. This also applies to confidential grievances for non-assigned agents.
-- Confidential grievances: visible only to the requester, the assigned agent and Admin; e-mails contain no title or description; blocked from the AI service by a hard guard (unit tested); counts only in reports.
+- **Other people's requests return 404, not 403**, so a request's existence is never revealed. This also applies to confidential grievances for non-assignees.
+- Confidential grievances: visible only to the requester, its assignee and Admin; e-mails contain no title or description; blocked from the AI service by a hard guard (unit tested); counts only in reports.
 - Every endpoint is checked on the server (401/403). Angular guards only improve the experience.
 - Login: generic error, lockout after 5 failures (15 min), Admin unlock, rate limit 10/min per IP, JWT with expiry, 401 triggers automatic logout.
 - Uploads: type, size and file-signature checks; random names; stored outside any web root; downloads only through an authorised endpoint.

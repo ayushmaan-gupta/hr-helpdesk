@@ -55,7 +55,7 @@ import { IconComponent } from '../../shared/icon.component';
               <span class="small muted">Demo accounts (password {{ pw }})</span>
               <div class="row">
                 @for (a of accounts; track a.email) {
-                  <button type="button" class="btn sm" (click)="fill(a.email)" [attr.data-testid]="'demo-' + a.email.split('@')[0]" [title]="a.name">{{ a.label }}</button>
+                  <button type="button" class="btn sm" [class.selected]="selectedDemo() === a.email" (click)="fill(a.email)" [attr.data-testid]="'demo-' + a.email.split('@')[0]" [title]="a.name">{{ a.label }}</button>
                 }
               </div>
             </div>
@@ -70,17 +70,26 @@ import { IconComponent } from '../../shared/icon.component';
     .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; }
     .hero h1 { color: #fff; font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.05; max-width: 14ch; margin-top: 0; }
     .hero p { max-width: 46ch; font-size: 1.05rem; color: #a9c4c7; }
-    .stack-demo { position: relative; height: 230px; margin-top: 18px; max-width: 440px; }
-    .tkt { position: absolute; left: 0; right: 0; background: #fff; color: var(--text); border-radius: 14px; padding: 14px 16px; display: grid; gap: 3px; box-shadow: 0 14px 34px rgba(0,0,0,.28); }
+    .stack-demo { position: relative; height: 250px; margin-top: 18px; max-width: 440px; }
+    .tkt { position: absolute; left: 0; right: 0; background: #fff; color: var(--text); border-radius: 14px; padding: 14px 16px; display: grid; gap: 3px; box-shadow: 0 14px 34px rgba(0,0,0,.28); transition: translate .18s ease-out, box-shadow .18s ease-out; animation: preview-float 5s ease-in-out infinite; }
     .tkt span { font-size: .75rem; color: var(--muted); } .tkt b { font-family: var(--font-head); color: var(--ink); } .tkt i { font-size: .8rem; color: var(--coral); font-style: normal; font-weight: 600; }
     .tkt em { font-style: normal; font-size: .75rem; font-weight: 600; justify-self: start; padding: 2px 9px; border-radius: 999px; margin-top: 3px; }
     .done { background: var(--green-soft); color: var(--green); } .prog { background: var(--brand-soft); color: var(--brand-d); } .wait { background: var(--violet-soft); color: var(--violet); }
-    .t3 { top: 0; transform: scale(.92) translateY(0); opacity: .55; } .t2 { top: 38px; transform: scale(.96); opacity: .8; } .t1 { top: 84px; }
+    .t3 { top: 0; transform: scale(.92) translateY(0); opacity: .55; animation-delay: .35s; }
+    .t2 { top: 22px; transform: scale(.96); opacity: .86; animation-delay: .15s; }
+    .t1 { top: 100px; }
+    .stack-demo:hover .tkt { translate: 0 -3px; box-shadow: 0 18px 38px rgba(0,0,0,.32); animation-play-state: paused; }
+    @keyframes preview-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
     .panel { display: grid; place-items: center; padding: 32px; }
     .box { width: min(400px, 100%); display: flex; flex-direction: column; gap: 16px; }
     .pw { display: flex; gap: 6px; } .pw input { flex: 1; }
     .demo { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .demo .btn { transition: background .16s ease-out, border-color .16s ease-out, color .16s ease-out, box-shadow .16s ease-out; }
+    .demo .btn.selected { color: var(--brand-d); border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 12%, transparent); }
+    .box > .btn.primary { transition: background .16s ease-out, box-shadow .16s ease-out, transform .16s ease-out; }
+    .box > .btn.primary:hover:not(:disabled) { box-shadow: 0 5px 14px color-mix(in srgb, var(--brand) 24%, transparent); transform: translateY(-1px); }
     @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .hero { padding: 88px 24px 32px; justify-content: center; } .logo { left: 24px; top: 28px; } .stack-demo { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .tkt { animation: none; } }
   `]
 })
 export class LoginComponent {
@@ -95,6 +104,7 @@ export class LoginComponent {
   busy = signal(false);
   show = signal(false);
   error = signal('');
+  selectedDemo = signal('');
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -109,6 +119,7 @@ export class LoginComponent {
   fill(email: string) {
     this.form.setValue({ email, password: DEMO_PASSWORD });
     this.error.set('');
+    this.selectedDemo.set(email);
   }
 
   submit() {

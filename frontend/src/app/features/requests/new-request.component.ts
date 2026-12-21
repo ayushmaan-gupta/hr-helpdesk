@@ -66,7 +66,7 @@ export function addWorkingDays(start: Date, days: number): Date {
             @if (selected()!.isConfidential) {
               <div class="banner private" data-testid="confidential-notice">
                 <app-icon name="lock" />
-                <div><strong>This request is private.</strong> Only you, the HR agent assigned to it and an Admin can open it. Email alerts never include its details, and it is never sent to AI tools.</div>
+                <div><strong>This request is private.</strong> Only you, its assignee and an Admin can open it. Email alerts never include its details, and it is never sent to AI tools.</div>
               </div>
             }
             @if (formError()) { <div class="banner error" role="alert" data-testid="form-error"><app-icon name="alert" />{{ formError() }}</div> }
@@ -189,7 +189,7 @@ export function addWorkingDays(start: Date, days: number): Date {
             <ol>
               <li>Your request gets a reference number and is saved.</li>
               @if (selected()!.requiresApproval) { <li>The HR Manager reviews it and approves or declines it.</li> }
-              <li>@if (selected()!.requiresApproval) { After approval, an } @else { An } available HR agent is assigned automatically.</li>
+              <li>@if (selected()!.requiresApproval) { After approval, an } @else { An } available assignee is assigned automatically.</li>
               <li>You get an email at each step and can reply here.</li>
             </ol>
             <div class="due">

@@ -45,6 +45,8 @@ export interface RequestDetail {
 export interface RequestQuery {
   status?: RequestStatus | ''; subCategoryId?: string; priority?: Priority | ''; from?: string; to?: string; search?: string;
   assigneeId?: string; unassigned?: boolean; overdue?: boolean; waitingApproval?: boolean;
+  unresolved?: boolean;
+  highPriority?: boolean;
   sortBy?: string; sortDir?: 'asc' | 'desc'; page?: number; pageSize?: number;
 }
 

@@ -29,7 +29,11 @@ public sealed class DashboardService : IDashboardService
 
         var total = await reqs.CountAsync(ct);
         var unassigned = await reqs.CountAsync(r => r.AssigneeId == null && r.Status != RequestStatus.WaitingForApproval && r.Status != RequestStatus.Resolved, ct);
-        var waiting = await reqs.CountAsync(r => r.Status == RequestStatus.WaitingForApproval, ct);
+        var waiting = await reqs.CountAsync(r =>
+            r.Status == RequestStatus.WaitingForApproval
+            && r.SubCategory.RequiresApproval
+            && r.RequesterId != _me.UserId
+            && !r.IsConfidential, ct);
         var overdue = await reqs.CountAsync(r => r.DueAtUtc != null && r.DueAtUtc < now && r.Status != RequestStatus.Resolved, ct);
         var resolved = await reqs.CountAsync(r => r.Status == RequestStatus.Resolved, ct);
 
@@ -94,15 +98,25 @@ public sealed class DashboardService : IDashboardService
         q = _me.Role switch
         {
             Roles.Assignee => q.Where(r => r.AssigneeId == uid),
-            Roles.HrManager => q.Where(r => r.Status == RequestStatus.WaitingForApproval && r.RequesterId != uid && !r.IsConfidential),
+            Roles.HrManager => q.Where(r =>
+                r.Status == RequestStatus.WaitingForApproval
+                && r.SubCategory.RequiresApproval
+                && r.RequesterId != uid
+                && !r.IsConfidential),
             Roles.Admin => q,
             _ => q.Where(r => r.RequesterId == uid)
         };
 
+        var pendingApprovals = q.Where(r =>
+            r.Status == RequestStatus.WaitingForApproval
+            && r.SubCategory.RequiresApproval);
+        if (_me.Role == Roles.Admin)
+            pendingApprovals = pendingApprovals.Where(r => r.RequesterId != uid && !r.IsConfidential);
+
         return new MyDashboardDto(
             _me.Role,
             await q.CountAsync(r => r.Status != RequestStatus.Resolved, ct),
-            await q.CountAsync(r => r.Status == RequestStatus.WaitingForApproval, ct),
+            await pendingApprovals.CountAsync(ct),
             await q.CountAsync(r => r.Status == RequestStatus.Blocked, ct),
             await q.CountAsync(r => r.DueAtUtc != null && r.DueAtUtc < now && r.Status != RequestStatus.Resolved, ct),
             await q.CountAsync(r => r.Status == RequestStatus.Resolved, ct),

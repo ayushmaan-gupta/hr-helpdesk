@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { canShowDemoRequests, DEMO_REQUEST_ERROR } from '../../core/config';
 import { slaText, STATUS_LABEL, PRIORITIES, STATUSES } from '../../core/labels';
 import { toApiError } from '../../core/http';
-import { MyDashboard, Paged, RequestListItem, RequestQuery, RequestStatus, SubCategory, UserLookup } from '../../core/models';
+import { MyDashboard, Paged, RequestDetail, RequestListItem, RequestQuery, RequestStatus, SubCategory, UserLookup } from '../../core/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { PriorityBadgeComponent, StatusBadgeComponent } from '../../shared/badges.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -36,26 +36,31 @@ type Scope = 'my' | 'assigned' | 'accessible';
       @if (stats(); as s) {
         @if (scope() !== 'accessible' && (s.overdue > 0 || s.highPriority > 0 || s.blocked > 0)) {
           <div class="attention" data-testid="attention-strip">
-            @if (s.overdue > 0) { <span class="chip coral"><app-icon name="clock" [size]="14" />{{ s.overdue }} overdue</span> }
-            @if (s.highPriority > 0) { <span class="chip coral"><app-icon name="flag" [size]="14" />{{ s.highPriority }} high priority open</span> }
-            @if (s.blocked > 0) { <span class="chip"><app-icon name="alert" [size]="14" />{{ s.blocked }} blocked</span> }
+            @if (s.overdue > 0) {
+              @if (scope() === 'my') { <button type="button" class="chip coral attention-filter" [class.selected]="form.controls.overdue.value" (click)="setAttentionFilter('overdue')"><app-icon name="clock" [size]="14" />{{ s.overdue }} overdue</button> }
+              @else { <span class="chip coral"><app-icon name="clock" [size]="14" />{{ s.overdue }} overdue</span> }
+            }
+            @if (s.highPriority > 0) {
+              @if (scope() === 'my') { <button type="button" class="chip coral attention-filter" [class.selected]="form.controls.highPriority.value" (click)="setAttentionFilter('high')"><app-icon name="flag" [size]="14" />{{ s.highPriority }} high priority open</button> }
+              @else { <span class="chip coral"><app-icon name="flag" [size]="14" />{{ s.highPriority }} high priority open</span> }
+            }
+            @if (s.blocked > 0) {
+              @if (scope() === 'my') { <button type="button" class="chip attention-filter" [class.selected]="statusFilter() === 'Blocked'" (click)="setAttentionFilter('blocked')"><app-icon name="alert" [size]="14" />{{ s.blocked }} blocked</button> }
+              @else { <span class="chip"><app-icon name="alert" [size]="14" />{{ s.blocked }} blocked</span> }
+            }
           </div>
         }
       }
 
-      <div class="card">
-        <div class="tabs" role="tablist">
-          <button type="button" role="tab" [class.on]="!statusFilter()" (click)="setStatus('')" data-testid="tab-all">All</button>
+      <div class="card request-card">
+        <div class="tabs" role="tablist" aria-label="Filter requests by status">
+          <button type="button" role="tab" [class.on]="!statusFilter()" [attr.aria-selected]="!statusFilter()" (click)="setStatus('')" data-testid="tab-all">All</button>
           @for (s of tabs; track s) {
-            <button type="button" role="tab" [class.on]="statusFilter() === s" (click)="setStatus(s)" [attr.data-testid]="'tab-' + s">{{ label[s] }}</button>
+            <button type="button" role="tab" [class.on]="statusFilter() === s" [attr.aria-selected]="statusFilter() === s" (click)="setStatus(s)" [attr.data-testid]="'tab-' + s">{{ label[s] }}</button>
           }
         </div>
 
         <form class="filters" [formGroup]="form" data-testid="filters">
-          <div class="field grow">
-            <label for="f-search" class="sr-only">Search</label>
-            <input id="f-search" type="search" formControlName="search" placeholder="Search by reference or title" data-testid="filter-search" />
-          </div>
           <div class="field">
             <label for="f-sub" class="sr-only">Request type</label>
             <select id="f-sub" formControlName="subCategoryId" data-testid="filter-subcategory">
@@ -89,6 +94,7 @@ type Scope = 'my' | 'assigned' | 'accessible';
             <label class="check small"><input type="checkbox" formControlName="unassigned" data-testid="filter-unassigned" />Unassigned</label>
             <label class="check small"><input type="checkbox" formControlName="overdue" data-testid="filter-overdue" />Overdue</label>
             <label class="check small"><input type="checkbox" formControlName="waitingApproval" data-testid="filter-waiting" />Waiting for approval</label>
+            <label class="check small"><input type="checkbox" formControlName="unresolved" data-testid="filter-unresolved" />Unresolved</label>
           }
           @if (hasFilters()) { <button type="button" class="btn ghost sm" (click)="clear()" data-testid="clear-filters">Clear filters</button> }
         </form>
@@ -104,6 +110,15 @@ type Scope = 'my' | 'assigned' | 'accessible';
             @for (i of [1,2,3,4,5]; track i) { <div class="skeleton" style="height:44px;margin:12px 16px"></div> }
           </div>
         } @else if (data(); as d) {
+          <div class="results-bar" data-testid="results-summary">
+            <strong>{{ d.total }} {{ d.total === 1 ? 'request' : 'requests' }}</strong>
+            <span>
+              @if (hasFilters() || statusFilter()) { Matching your filters }
+              @else if (scope() === 'my') { Across your requests }
+              @else if (scope() === 'assigned') { In your queue }
+              @else { Across all requests }
+            </span>
+          </div>
           @if (d.items.length === 0) {
             <div class="empty" data-testid="list-empty">
               <span class="empty-mark"><app-icon name="inbox" [size]="26" /></span>
@@ -119,26 +134,40 @@ type Scope = 'my' | 'assigned' | 'accessible';
             </div>
           } @else {
             <div class="table-wrap" [class.dim]="loading()">
-              <table class="table" data-testid="request-table">
+              <table class="table request-table" [class.assignee-table]="scope() === 'assigned'" data-testid="request-table">
                 <thead>
                   <tr>
-                    <th class="sortable" (click)="sort('reference')">Request</th>
-                    <th>Type</th>
-                    <th class="sortable" (click)="sort('priority')">Priority{{ arrow('priority') }}</th>
-                    <th class="sortable" (click)="sort('status')">Status{{ arrow('status') }}</th>
-                    <th>Assignee</th>
-                    <th class="sortable" (click)="sort('due')">Due{{ arrow('due') }}</th>
-                    <th class="sortable" (click)="sort('created')">Raised{{ arrow('created') }}</th>
+                    <th scope="col" [attr.aria-sort]="sortBy === 'reference' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button class="sort-trigger" type="button" (click)="sort('reference')">Request <span aria-hidden="true">{{ arrow('reference') }}</span></button>
+                    </th>
+                    <th scope="col">Type</th>
+                    <th scope="col" [attr.aria-sort]="sortBy === 'priority' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button class="sort-trigger" type="button" (click)="sort('priority')">Priority <span aria-hidden="true">{{ arrow('priority') }}</span></button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="sortBy === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button class="sort-trigger" type="button" (click)="sort('status')">Status <span aria-hidden="true">{{ arrow('status') }}</span></button>
+                    </th>
+                    <th scope="col">Assignee</th>
+                    <th scope="col" [attr.aria-sort]="sortBy === 'due' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button class="sort-trigger" type="button" (click)="sort('due')">Due <span aria-hidden="true">{{ arrow('due') }}</span></button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="sortBy === 'created' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button class="sort-trigger" type="button" (click)="sort('created')">Raised <span aria-hidden="true">{{ arrow('created') }}</span></button>
+                    </th>
+                    @if (scope() !== 'assigned') { <th scope="col"><span class="sr-only">Quick actions</span></th> }
                   </tr>
                 </thead>
                 <tbody>
                   @for (r of d.items; track r.id) {
                     <tr class="click" [class.hot]="r.isOverdue || r.priority === 'Critical'" (click)="open(r)" (keydown.enter)="open(r)" tabindex="0" [attr.data-testid]="'row-' + r.referenceNumber">
                       <td data-label="Request">
-                        <div class="cell-title">@if (r.isConfidential) { <app-icon name="lock" [size]="14" /> }{{ r.title }}</div>
-                        <div class="cell-sub">{{ r.referenceNumber }}@if (scope() !== 'my') { <span class="dot-sep"></span>{{ r.requesterName }} }</div>
+                        <div class="cell-title">@if (r.isConfidential) {
+                          @if (scope() === 'assigned') { <app-icon name="lock" [size]="14" /> }
+                          @else { <span class="confidential-flag" title="Confidential request — visible only to authorized staff" aria-label="Confidential"><app-icon name="lock" [size]="13" /></span> }
+                        }{{ r.title }}</div>
+                        <div class="cell-sub request-meta"><span class="request-reference">{{ r.referenceNumber }}</span>@if (scope() !== 'my') { <span class="dot-sep"></span><span>{{ r.requesterName }}</span> }</div>
                       </td>
-                      <td data-label="Type">{{ r.subCategoryName }}</td>
+                      <td data-label="Type"><span class="type-name">{{ r.subCategoryName }}</span></td>
                       <td data-label="Priority"><app-priority-badge [priority]="r.priority" /></td>
                       <td data-label="Status">
                         <app-status-badge [status]="r.status" />
@@ -153,6 +182,13 @@ type Scope = 'my' | 'assigned' | 'accessible';
                         @if (r.dueAtUtc && r.status !== 'Resolved') { <div class="cell-sub">{{ r.dueAtUtc | date: 'd MMM' }}</div> }
                       </td>
                       <td data-label="Raised" class="nowrap muted">{{ r.createdAtUtc | date: 'd MMM y' }}</td>
+                      @if (scope() !== 'assigned') {
+                        <td data-label="Actions" class="quick-actions-cell">
+                          <div class="quick-actions">
+                            <button type="button" (click)="$event.stopPropagation(); open(r)" [attr.aria-label]="'View ' + r.referenceNumber">View</button>
+                          </div>
+                        </td>
+                      }
                     </tr>
                   }
                 </tbody>
@@ -162,24 +198,137 @@ type Scope = 'my' | 'assigned' | 'accessible';
           }
         }
       </div>
+
+      @if (detailOpen()) {
+        <div class="drawer-backdrop" (click)="closeDetail()"></div>
+        <aside class="detail-drawer" role="dialog" aria-modal="true" aria-label="Request details" data-testid="request-drawer">
+          <header class="drawer-head">
+            <div>
+              @if (detail(); as selected) { <span class="drawer-ref">{{ selected.summary.referenceNumber }}</span><h2>{{ selected.summary.title }}</h2> }
+              @else { <h2>Request details</h2> }
+            </div>
+            <button type="button" class="btn ghost sm" (click)="closeDetail()" aria-label="Close request details"><app-icon name="x" [size]="18" /></button>
+          </header>
+          <div class="drawer-body">
+            @if (detailLoading()) {
+              <div class="skeleton" style="height:84px"></div><div class="skeleton" style="height:180px"></div>
+            } @else if (detailError()) {
+              <div class="banner error" role="alert">{{ detailError() }}</div>
+            } @else if (detail(); as selected) {
+              <div class="drawer-summary">
+                <app-status-badge [status]="selected.summary.status" />
+                <app-priority-badge [priority]="selected.summary.priority" />
+                <div class="drawer-owner"><span class="muted small">Assigned owner</span><strong>{{ selected.summary.assigneeName ?? 'Not assigned yet' }}</strong></div>
+                <div class="drawer-owner"><span class="muted small">SLA countdown</span><strong [class.overdue]="selected.summary.isOverdue">{{ sla(selected.summary) }}</strong></div>
+              </div>
+              <section class="drawer-section">
+                <h3>Ticket timeline</h3>
+                <ol class="drawer-timeline">
+                  @for (event of selected.statusHistory; track event.id) {
+                    <li><span class="timeline-dot"></span><div><strong>{{ label[event.newStatus] }}</strong><p>{{ event.changedByName }}@if (event.reason) { · {{ event.reason }} }</p><time>{{ event.createdAtUtc | date:'d MMM y, h:mm a' }}</time></div></li>
+                  } @empty { <li><span class="timeline-dot"></span><div><strong>{{ label[selected.summary.status] }}</strong><p>Current request status</p></div></li> }
+                </ol>
+              </section>
+              <section class="drawer-section">
+                <h3>Recent conversation</h3>
+                @for (comment of selected.comments.slice(-3); track comment.id) {
+                  <article class="drawer-comment"><strong>{{ comment.authorName }}</strong><time>{{ comment.createdAtUtc | date:'d MMM, h:mm a' }}</time><p>{{ comment.content }}</p></article>
+                } @empty { <p class="muted small">No messages yet.</p> }
+              </section>
+              @if (selected.permissions.canComment) {
+                <form class="drawer-comment-form" [formGroup]="quickComment" (ngSubmit)="sendQuickComment(selected)">
+                  <label for="quick-comment">Add a comment</label>
+                  <textarea id="quick-comment" rows="3" formControlName="content" placeholder="Write a message…" data-testid="drawer-comment"></textarea>
+                  <button class="btn primary sm" type="submit" [disabled]="!quickComment.value.content?.trim() || detailCommentBusy()"><app-icon name="send" [size]="15" />Send comment</button>
+                </form>
+              }
+            }
+          </div>
+        </aside>
+      }
     </div>`,
   styles: [`
     .attention { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line-2); overflow-x: auto; }
-    .tabs button { background: none; border: 0; padding: 10px 12px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
-    .tabs button:hover { color: var(--ink); } .tabs button.on { color: var(--brand-d); border-bottom-color: var(--brand); }
-    .filters { display: flex; gap: 10px; padding: 14px 16px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line-2); }
-    .filters .field { width: 160px; } .filters .field.grow { flex: 1; min-width: 220px; width: auto; }
-    tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--coral); }
+    .attention-filter { border: 0; cursor: pointer; transition: background .16s ease-out, box-shadow .16s ease-out, transform .16s ease-out; }
+    .attention-filter:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(13,42,46,.08); }
+    .attention-filter.selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent); }
+    .request-card { overflow: hidden; }
+    .tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line-2); overflow-x: auto; scrollbar-width: thin; }
+    .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; padding: 10px 12px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .16s ease-out, color .16s ease-out, border-color .16s ease-out; }
+    .tabs button:hover { color: var(--ink); background: var(--bg); } .tabs button.on { color: var(--brand-d); background: var(--brand-soft); border-bottom-color: var(--brand); }
+    .filters { display: flex; gap: 10px; padding: 14px 16px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line-2); background: #fbfdfd; }
+    .filters .field { width: 160px; }
+    .results-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 16px; color: var(--muted); font-size: .86rem; border-bottom: 1px solid var(--line-2); }
+    .results-bar strong { color: var(--ink); font-size: .9rem; }
+    .request-table { min-width: 1000px; }
+    .request-table.assignee-table { min-width: 940px; }
+    .request-table tbody tr { transition: background .15s; }
+    .request-table tbody tr:hover td { background: #f5faf9; }
+    .request-table tbody tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--coral); }
+    .sort-trigger { display: inline-flex; gap: 4px; align-items: center; border: 0; padding: 3px 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; }
+    .sort-trigger:hover { color: var(--ink); }
+    .cell-title { max-width: 300px; line-height: 1.35; }
+    .request-meta { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
+    .request-reference { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .01em; }
+    .type-name { display: inline-block; max-width: 190px; color: var(--ink-2); line-height: 1.35; }
+    .confidential-flag { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 7px; color: var(--violet); background: var(--violet-soft); vertical-align: middle; }
+    .quick-actions-cell { width: 1%; }
+    .quick-actions { display: flex; justify-content: flex-end; gap: 6px; opacity: 0; transform: translateX(4px); transition: opacity .16s ease-out, transform .16s ease-out; }
+    .request-table tr:hover .quick-actions, .request-table tr:focus-within .quick-actions { opacity: 1; transform: none; }
+    .quick-actions button { padding: 4px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--brand-d); font-size: .75rem; font-weight: 700; }
+    .quick-actions button:hover { background: var(--brand-soft); }
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(13,42,46,.28); animation: drawer-fade .18s ease-out; }
+    .detail-drawer { position: fixed; z-index: 81; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(520px, 100vw); background: var(--surface); box-shadow: -16px 0 40px rgba(13,42,46,.16); animation: drawer-slide .2s ease-out; }
+    .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid var(--line-2); }
+    .drawer-head h2 { margin-top: 3px; font-size: 1.15rem; }
+    .drawer-ref { color: var(--brand-d); font-size: .78rem; font-weight: 700; }
+    .drawer-body { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; padding: 20px 24px 28px; }
+    .drawer-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .drawer-owner { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; }
+    .drawer-owner strong { font-size: .88rem; }
+    .drawer-section { display: flex; flex-direction: column; gap: 11px; }
+    .drawer-section h3 { font-size: .95rem; }
+    .drawer-timeline { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .drawer-timeline li { position: relative; display: flex; gap: 12px; padding: 0 0 16px; }
+    .drawer-timeline li:not(:last-child)::after { content: ''; position: absolute; top: 10px; bottom: 0; left: 4px; width: 1px; background: var(--line); }
+    .timeline-dot { z-index: 1; width: 9px; height: 9px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .drawer-timeline strong, .drawer-comment strong { font-size: .84rem; color: var(--ink); }
+    .drawer-timeline p, .drawer-comment p { margin: 2px 0; color: var(--muted); font-size: .8rem; }
+    .drawer-timeline time, .drawer-comment time { color: var(--faint); font-size: .72rem; }
+    .drawer-comment { padding: 10px 12px; border-radius: 9px; background: var(--bg); }
+    .drawer-comment time { float: right; }
+    .drawer-comment-form { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+    .drawer-comment-form label { font-size: .85rem; font-weight: 700; }
+    .drawer-comment-form .btn { align-self: flex-end; }
+    @keyframes drawer-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes drawer-slide { from { transform: translateX(18px); opacity: .7; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .detail-drawer, .drawer-backdrop { animation: none; } }
     .dim { opacity: .6; transition: opacity .15s; }
     tr:focus-visible { outline-offset: -3px; }
     @media (max-width: 900px) {
-      .filters .field { width: calc(50% - 5px); } .filters .field.grow { width: 100%; }
-      table.table thead { display: none; }
-      table.table tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
-      table.table td { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border: 0; text-align: right; }
-      table.table td::before { content: attr(data-label); color: var(--muted); font-size: .8rem; text-align: left; }
-      table.table td:first-child { display: block; text-align: left; } table.table td:first-child::before { display: none; }
+      .request-table { min-width: 0; }
+      .request-table.assignee-table { min-width: 0; }
+      .request-table thead { display: none; }
+      .request-table tbody { display: grid; gap: 10px; padding: 12px; }
+      .request-table tr { display: grid; gap: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 3px rgba(13,42,46,.04); }
+      .request-table tr.hot { border-color: #f2b9ae; }
+      .request-table tr.hot td:first-child { box-shadow: none; }
+      .request-table td { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border: 0; text-align: right; }
+      .request-table td::before { content: attr(data-label); color: var(--muted); font-size: .78rem; font-weight: 600; text-align: left; }
+      .request-table td:first-child { display: block; padding: 2px 0 12px; text-align: left; border-bottom: 1px solid var(--line-2); margin-bottom: 4px; }
+      .request-table td:first-child::before { display: none; }
+      .request-table .cell-title { max-width: none; font-size: 1rem; }
+      .request-table .type-name { max-width: 65%; }
+      .filters .field { width: calc(50% - 5px); }
+    }
+    @media (max-width: 520px) {
+      .filters { padding: 12px; gap: 8px; }
+      .filters .field { width: calc(50% - 4px); }
+      .quick-actions { opacity: 1; transform: none; }
+      .tabs { padding-left: 8px; }
+      .tabs button { padding: 9px 10px; font-size: .88rem; }
+      .results-bar { padding: 10px 12px; }
+      .request-table tbody { padding: 10px; }
     }
   `]
 })
@@ -202,6 +351,12 @@ export class RequestListComponent {
   assignees = signal<UserLookup[]>([]);
   stats = signal<MyDashboard | null>(null);
   statusFilter = signal<RequestStatus | ''>('');
+  detail = signal<RequestDetail | null>(null);
+  detailOpen = signal(false);
+  detailLoading = signal(false);
+  detailError = signal('');
+  detailCommentBusy = signal(false);
+  quickComment = this.fb.nonNullable.group({ content: '' });
 
   tabs = STATUSES.filter(s => s !== 'Reopened');
   label = STATUS_LABEL;
@@ -215,7 +370,7 @@ export class RequestListComponent {
 
   form = this.fb.nonNullable.group({
     search: '', subCategoryId: '', priority: '', from: '', to: '', assigneeId: '',
-    unassigned: false, overdue: false, waitingApproval: false
+    unassigned: false, overdue: false, waitingApproval: false, unresolved: false, highPriority: false
   });
 
   constructor() {
@@ -232,9 +387,14 @@ export class RequestListComponent {
       this.statusFilter.set((qp.get('status') as RequestStatus) ?? '');
       this.form.patchValue({
         search: qp.get('search') ?? '',
+        subCategoryId: qp.get('subCategoryId') ?? '',
+        priority: qp.get('priority') ?? '',
+        assigneeId: qp.get('assigneeId') ?? '',
         unassigned: qp.get('unassigned') === 'true',
         overdue: qp.get('overdue') === 'true',
-        waitingApproval: qp.get('waitingApproval') === 'true'
+        waitingApproval: qp.get('waitingApproval') === 'true',
+        unresolved: qp.get('unresolved') === 'true',
+        highPriority: qp.get('highPriority') === 'true'
       }, { emitEvent: false });
       this.page = 1;
       this.load();
@@ -245,7 +405,7 @@ export class RequestListComponent {
 
   hasFilters() {
     const v = this.form.getRawValue();
-    return !!(v.search || v.subCategoryId || v.priority || v.from || v.to || v.assigneeId || v.unassigned || v.overdue || v.waitingApproval);
+    return !!(v.search || v.subCategoryId || v.priority || v.from || v.to || v.assigneeId || v.unassigned || v.overdue || v.waitingApproval || v.unresolved || v.highPriority);
   }
 
   query(): RequestQuery {
@@ -254,7 +414,7 @@ export class RequestListComponent {
       status: this.statusFilter(), search: v.search.trim(), subCategoryId: v.subCategoryId, priority: v.priority as RequestQuery['priority'],
       from: v.from ? new Date(v.from + 'T00:00:00').toISOString() : '',
       to: v.to ? new Date(v.to + 'T23:59:59').toISOString() : '',
-      assigneeId: v.assigneeId, unassigned: v.unassigned, overdue: v.overdue, waitingApproval: v.waitingApproval,
+      assigneeId: v.assigneeId, unassigned: v.unassigned, overdue: v.overdue, waitingApproval: v.waitingApproval, unresolved: v.unresolved, highPriority: v.highPriority,
       sortBy: this.sortBy, sortDir: this.sortDir, page: this.page, pageSize: this.pageSize
     };
   }
@@ -277,6 +437,25 @@ export class RequestListComponent {
   setStatus(s: RequestStatus | '') { this.statusFilter.set(s); this.page = 1; this.load(); }
   goTo(p: number) { this.page = p; this.load(); }
 
+  setAttentionFilter(kind: 'overdue' | 'high' | 'blocked') {
+    const current = this.form.getRawValue();
+    const active = kind === 'overdue' ? current.overdue
+      : kind === 'high' ? current.highPriority
+      : this.statusFilter() === 'Blocked';
+    this.form.patchValue({
+      search: '', subCategoryId: '', priority: '', from: '', to: '', assigneeId: '',
+      unassigned: false, overdue: false, waitingApproval: false, unresolved: false, highPriority: false
+    }, { emitEvent: false });
+    this.statusFilter.set('');
+    if (!active) {
+      if (kind === 'overdue') this.form.controls.overdue.setValue(true, { emitEvent: false });
+      if (kind === 'high') this.form.controls.highPriority.setValue(true, { emitEvent: false });
+      if (kind === 'blocked') this.statusFilter.set('Blocked');
+    }
+    this.page = 1;
+    this.load();
+  }
+
   sort(by: string) {
     if (this.sortBy === by) this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
     else { this.sortBy = by; this.sortDir = by === 'priority' || by === 'due' ? 'asc' : 'desc'; }
@@ -286,12 +465,52 @@ export class RequestListComponent {
   arrow(by: string) { return this.sortBy === by ? (this.sortDir === 'asc' ? ' ↑' : ' ↓') : ''; }
 
   clear() {
-    this.form.reset({ search: '', subCategoryId: '', priority: '', from: '', to: '', assigneeId: '', unassigned: false, overdue: false, waitingApproval: false }, { emitEvent: false });
+    this.form.reset({ search: '', subCategoryId: '', priority: '', from: '', to: '', assigneeId: '', unassigned: false, overdue: false, waitingApproval: false, unresolved: false, highPriority: false }, { emitEvent: false });
     this.statusFilter.set('');
     this.page = 1;
     this.router.navigate([], { queryParams: {}, replaceUrl: true });
     this.load();
   }
 
-  open(r: RequestListItem) { this.router.navigate(['/requests', r.id]); }
+  open(r: RequestListItem) {
+    if (this.scope() !== 'my') {
+      this.router.navigate(['/requests', r.id]);
+      return;
+    }
+    this.detailOpen.set(true);
+    this.detail.set(null);
+    this.detailError.set('');
+    this.detailLoading.set(true);
+    this.api.get(r.id).subscribe({
+      next: result => { this.detail.set(result); this.detailLoading.set(false); },
+      error: error => { this.detailError.set(toApiError(error).message); this.detailLoading.set(false); }
+    });
+  }
+
+  closeDetail() {
+    this.detailOpen.set(false);
+    this.detail.set(null);
+    this.quickComment.reset({ content: '' });
+  }
+
+  sendQuickComment(request: RequestDetail) {
+    const content = this.quickComment.controls.content.value.trim();
+    if (!content || this.detailCommentBusy()) return;
+    this.detailCommentBusy.set(true);
+    this.api.comment(request.summary.id, content, false).subscribe({
+      next: () => {
+        this.quickComment.reset({ content: '' });
+        this.api.get(request.summary.id).subscribe({
+          next: updated => { this.detail.set(updated); this.detailCommentBusy.set(false); },
+          error: error => { this.detailError.set(toApiError(error).message); this.detailCommentBusy.set(false); }
+        });
+      },
+      error: error => { this.detailError.set(toApiError(error).message); this.detailCommentBusy.set(false); }
+    });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  closeDrawerOnEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && this.detailOpen()) this.closeDetail();
+  }
 }
