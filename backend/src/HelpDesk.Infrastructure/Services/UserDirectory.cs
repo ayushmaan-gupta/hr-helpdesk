@@ -41,8 +41,17 @@ public sealed class UserDirectory
 
     public async Task<List<string>> EmailsForRoleAsync(string role, CancellationToken ct)
     {
-        var rows = await Query().Where(u => u.Role == role && u.IsActive).ToListAsync(ct);
-        return rows.Where(r => r.Email.Length > 0).Select(r => r.Email).Distinct().ToList();
+        var rows =
+            await (from u in _db.Users.AsNoTracking()
+                   join ur in _db.UserRoles on u.Id equals ur.UserId
+                   join r in _db.Roles on ur.RoleId equals r.Id
+                   where r.Name == role && u.IsActive
+                   select u.Email).ToListAsync(ct);
+
+        return rows.Where(email => !string.IsNullOrEmpty(email))
+            .Select(email => email!)
+            .Distinct()
+            .ToList();
     }
 
     public static string NameOf(Dictionary<Guid, UserInfo> map, Guid id) =>

@@ -132,7 +132,7 @@ Confidential grievances require stricter access control.
 | HR Assignee assigned to the grievance | Allowed |
 | Admin | Allowed |
 | Other Assignees | Denied |
-| HR Manager | Denied unless separately authorized as an assigned HR agent, which is not part of the single-primary-role model |
+| HR Manager | Denied unless separately authorized as the request's Assignee, which is not part of the single-primary-role model |
 
 Additional rules:
 

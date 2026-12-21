@@ -126,6 +126,8 @@ public sealed partial class RequestService
         var r = await LoadAsync(id, ct);
         var actor = HandlerActor(r);
 
+        if (dto.Status == RequestStatus.WaitingForApproval && !r.SubCategory.RequiresApproval)
+            throw new ConflictException("This request type does not require manager approval.");
         if (r.Status == RequestStatus.WaitingForApproval)
             throw new ConflictException("This request is waiting for a manager's decision. Approve or reject it instead.");
         if (dto.Status == RequestStatus.Reopened)
@@ -389,7 +391,7 @@ public sealed partial class RequestService
 
         if (isOutput)
         {
-            if (!handler) throw new ForbiddenException("Only the assigned HR agent can upload the finished document.");
+            if (!handler) throw new ForbiddenException("Only the assignee can upload the finished document.");
             if (r.Status is not (RequestStatus.InProgress or RequestStatus.Blocked or RequestStatus.Reopened))
                 throw new ConflictException("Start work on the request before uploading the finished document.");
         }
@@ -472,7 +474,7 @@ public sealed partial class RequestService
     {
         if (_me.Role == Roles.Admin) return TransitionActor.Admin;
         if (_me.Role == Roles.Assignee && r.AssigneeId == _me.UserId) return TransitionActor.Assignee;
-        throw new ForbiddenException("Only the assigned HR agent or an Admin can do that.");
+        throw new ForbiddenException("Only the assignee or an Admin can do that.");
     }
 
     private async Task<List<string>> EmailsAsync(IEnumerable<Guid> userIds, CancellationToken ct)

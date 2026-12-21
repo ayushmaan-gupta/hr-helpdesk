@@ -24,6 +24,8 @@ public sealed class RequestQuery
     public bool? Unassigned { get; set; }
     public bool? Overdue { get; set; }
     public bool? WaitingApproval { get; set; }
+    public bool? Unresolved { get; set; }
+    public bool? HighPriority { get; set; }
     public string? SortBy { get; set; }
     public string? SortDir { get; set; }
     public int Page { get; set; } = 1;

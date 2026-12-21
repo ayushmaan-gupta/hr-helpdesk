@@ -19,7 +19,7 @@ const ROLES: Role[] = ['Requester', 'Assignee', 'HR Manager', 'Admin'];
   imports: [ReactiveFormsModule, IconComponent, AvatarComponent, ModalComponent, PagerComponent],
   template: `
     <div class="page">
-      <div class="page-head"><div><h1>Users</h1><p>Create accounts, set roles and reporting managers, and choose which request types each HR agent handles.</p></div>
+      <div class="page-head"><div><h1>Users</h1><p>Create accounts, set roles and reporting managers, and choose which request types each assignee handles.</p></div>
         <button class="btn primary" type="button" (click)="edit(null)" data-testid="add-user"><app-icon name="userplus" />Add user</button></div>
 
       <div class="card">

@@ -67,7 +67,10 @@ public sealed partial class RequestService : IRequestService
             case "approvals":
                 if (_me.Role != Roles.HrManager && _me.Role != Roles.Admin)
                     throw new ForbiddenException("Only an HR Manager or Admin can see pending approvals.");
-                q = q.Where(r => r.Status == RequestStatus.WaitingForApproval && r.RequesterId != uid && !r.IsConfidential);
+                q = q.Where(r => r.Status == RequestStatus.WaitingForApproval
+                    && r.SubCategory.RequiresApproval
+                    && r.RequesterId != uid
+                    && !r.IsConfidential);
                 break;
             case "accessible":
                 q = ApplyVisibility(q);
@@ -79,6 +82,7 @@ public sealed partial class RequestService : IRequestService
         if (query.Status.HasValue) q = q.Where(r => r.Status == query.Status.Value);
         if (query.SubCategoryId.HasValue) q = q.Where(r => r.SubCategoryId == query.SubCategoryId.Value);
         if (query.Priority.HasValue) q = q.Where(r => r.Priority == query.Priority.Value);
+        if (query.HighPriority == true) q = q.Where(r => r.Priority == Priority.High || r.Priority == Priority.Critical);
         if (query.From.HasValue) { var from = query.From.Value.ToUniversalTime(); q = q.Where(r => r.CreatedAtUtc >= from); }
         if (query.To.HasValue) { var to = query.To.Value.ToUniversalTime(); q = q.Where(r => r.CreatedAtUtc <= to); }
 
@@ -98,6 +102,7 @@ public sealed partial class RequestService : IRequestService
             if (query.Overdue == true)
                 q = q.Where(r => r.DueAtUtc != null && r.DueAtUtc < now && r.Status != RequestStatus.Resolved);
             if (query.WaitingApproval == true) q = q.Where(r => r.Status == RequestStatus.WaitingForApproval);
+            if (query.Unresolved == true) q = q.Where(r => r.Status != RequestStatus.Resolved);
         }
 
         var total = await q.CountAsync(ct);
@@ -105,14 +110,20 @@ public sealed partial class RequestService : IRequestService
         var oldestFirstDefault = scope == "approvals" && string.IsNullOrWhiteSpace(query.SortBy);
         var desc = oldestFirstDefault ? false : !string.Equals(query.SortDir, "asc", StringComparison.OrdinalIgnoreCase);
 
-        IOrderedQueryable<HelpDeskRequest> ordered = (query.SortBy ?? string.Empty).ToLowerInvariant() switch
+        IOrderedQueryable<HelpDeskRequest> ordered = q.OrderBy(r =>
+            r.Status == RequestStatus.New ? 0
+            : r.Status == RequestStatus.InProgress ? 1
+            : r.Status == RequestStatus.WaitingForApproval ? 2
+            : r.Status == RequestStatus.Blocked || r.Status == RequestStatus.Reopened ? 3
+            : r.Status == RequestStatus.Resolved ? 4 : 5);
+        ordered = (query.SortBy ?? string.Empty).ToLowerInvariant() switch
         {
-            "priority" => Order(q, r => r.Priority, desc),
-            "status" => Order(q, r => r.Status, desc),
-            "due" => Order(q, r => r.DueAtUtc, desc),
-            "updated" => Order(q, r => r.UpdatedAtUtc ?? r.CreatedAtUtc, desc),
-            "reference" => Order(q, r => r.ReferenceNumber, desc),
-            _ => Order(q, r => r.CreatedAtUtc, desc)
+            "priority" => Order(ordered, r => r.Priority, desc),
+            "status" => Order(ordered, r => r.Status, desc),
+            "due" => Order(ordered, r => r.DueAtUtc, desc),
+            "updated" => Order(ordered, r => r.UpdatedAtUtc ?? r.CreatedAtUtc, desc),
+            "reference" => Order(ordered, r => r.ReferenceNumber, desc),
+            _ => Order(ordered, r => r.CreatedAtUtc, desc)
         };
 
         var page = Math.Max(1, query.Page);
@@ -123,8 +134,8 @@ public sealed partial class RequestService : IRequestService
     }
 
     private static IOrderedQueryable<HelpDeskRequest> Order<TKey>(
-        IQueryable<HelpDeskRequest> q, Expression<Func<HelpDeskRequest, TKey>> key, bool desc) =>
-        desc ? q.OrderByDescending(key) : q.OrderBy(key);
+        IOrderedQueryable<HelpDeskRequest> q, Expression<Func<HelpDeskRequest, TKey>> key, bool desc) =>
+        desc ? q.ThenByDescending(key) : q.ThenBy(key);
 
     private IQueryable<HelpDeskRequest> ApplyVisibility(IQueryable<HelpDeskRequest> q)
     {
@@ -283,7 +294,9 @@ public sealed partial class RequestService : IRequestService
         IReadOnlyList<RequestStatus> next = actor is null || s == RequestStatus.WaitingForApproval
             ? []
             : StatusTransitionPolicy.NextFor(s, actor.Value)
-                .Where(t => t != RequestStatus.Reopened && t != RequestStatus.New).ToList();
+                .Where(t => t != RequestStatus.Reopened && t != RequestStatus.New)
+                .Where(t => t != RequestStatus.WaitingForApproval || r.SubCategory.RequiresApproval)
+                .ToList();
 
         var rejected = approval?.Status == ApprovalStatus.Rejected;
         var pendingApproval = approval?.Status == ApprovalStatus.Pending;

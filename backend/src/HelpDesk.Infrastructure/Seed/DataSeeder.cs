@@ -74,7 +74,7 @@ public static class DataSeeder
                 new SubCategory(category.Id, "Employment Letters", "Verification, salary and experience letters. Needs HR Manager approval.", Priority.Medium, 3, requiresApproval: true, formType: FormType.EmploymentLetter),
                 new SubCategory(category.Id, "Onboarding & Offboarding", "Joining formalities and exit clearance.", Priority.Medium, 5),
                 new SubCategory(category.Id, "Benefits & Insurance", "Add dependents, claims guidance and benefit questions.", Priority.Medium, 5),
-                new SubCategory(category.Id, "Grievance (Confidential)", "A private complaint. Only you, the assigned HR agent and Admin can see it.", Priority.High, 3, isConfidential: true, formType: FormType.Grievance),
+                new SubCategory(category.Id, "Grievance (Confidential)", "A private complaint. Only you, your assignee and Admin can see it.", Priority.High, 3, isConfidential: true, formType: FormType.Grievance),
                 new SubCategory(category.Id, "Employee Records Update", "Change your name, address or emergency contact. A supporting document is required.", Priority.Medium, 5, requiresAttachment: true, formType: FormType.RecordUpdate),
                 new SubCategory(category.Id, "Leave & Attendance Corrections", "Ask HR to correct a record or make an exception. Leave itself is tracked in the attendance system.", Priority.Low, 4, formType: FormType.AttendanceCorrection),
                 new SubCategory(category.Id, "Policy Guidance", "Questions about HR policies.", Priority.Low, 2));

@@ -1,13 +1,17 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
-import { AdminApi } from '../core/api';
+import { AdminApi, RequestsApi } from '../core/api';
 import { canShowDemoRequests } from '../core/config';
-import { MyDashboard, Role } from '../core/models';
+import { DashboardRefreshService } from '../core/dashboard-refresh.service';
+import { STATUS_LABEL } from '../core/labels';
+import { MyDashboard, RequestListItem, Role } from '../core/models';
+import { toApiError } from '../core/http';
 import { AvatarComponent } from '../shared/avatar.component';
 import { IconComponent } from '../shared/icon.component';
+import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 interface NavItem { label: string; path: string; icon: string; roles: Role[]; badge?: 'approvals' | 'assigned'; }
 
@@ -26,11 +30,11 @@ const NAV: NavItem[] = [
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, AvatarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, AvatarComponent, NotificationBellComponent],
   template: `
     <div class="layout" [class.open]="drawer()">
       <aside class="side" data-testid="sidebar">
-        <a class="brand" routerLink="/" aria-label="HR HelpDesk home">
+        <a class="brand" [routerLink]="auth.landing()" aria-label="HR HelpDesk home">
           <span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M7 5v14M17 5v14M7 12h10"/></svg></span>
           <span class="name">HR HelpDesk</span>
         </a>
@@ -56,12 +60,35 @@ const NAV: NavItem[] = [
       <div class="main">
         <header class="top">
           <button class="btn ghost sm menu" type="button" (click)="drawer.set(true)" aria-label="Open menu" data-testid="menu-button"><app-icon name="menu" [size]="20" /></button>
-          <form class="find" (submit)="find($event, q.value)">
+          <form class="find" (submit)="find($event, q.value)" (click)="$event.stopPropagation()">
             <app-icon name="search" [size]="16" />
-            <input #q type="search" placeholder="Find a request by reference or title" aria-label="Search requests" data-testid="global-search" />
+            <input #q type="search" placeholder="Find a request by reference or title" aria-label="Search requests" data-testid="global-search"
+              (input)="searchPreview(q.value)" (focus)="searchPreview(q.value)" />
+            <kbd>Ctrl K</kbd>
+            @if (previewOpen()) {
+              <section class="search-preview card" role="listbox" aria-label="Request search results" data-testid="search-preview">
+                @if (previewError()) {
+                  <p class="preview-message error">{{ previewError() }}</p>
+                } @else if (previewLoading()) {
+                  <p class="preview-message">Searching requests…</p>
+                } @else if (previewItems().length) {
+                  @for (item of previewItems(); track item.id) {
+                    <a role="option" [routerLink]="['/requests', item.id]" (click)="previewOpen.set(false)">
+                      <strong>{{ item.title }}</strong><span>{{ item.referenceNumber }} · {{ STATUS_LABEL[item.status] }}</span>
+                    </a>
+                  }
+                  <button type="submit" class="preview-all">View all results</button>
+                } @else {
+                  <p class="preview-message">Type a request title or reference to search.</p>
+                }
+              </section>
+            }
           </form>
           <span class="spacer"></span>
-          <button class="btn sm" type="button" (click)="auth.logout()" data-testid="logout-button"><app-icon name="logout" [size]="16" />Sign out</button>
+          <div class="top-actions">
+            <app-notification-bell />
+            <button class="btn sm" type="button" (click)="auth.logout()" data-testid="logout-button"><app-icon name="logout" [size]="16" />Sign out</button>
+          </div>
         </header>
         <main><router-outlet /></main>
       </div>
@@ -83,7 +110,17 @@ const NAV: NavItem[] = [
     .meta span { font-size: .78rem; color: #8fb0b4; }
     .main { min-width: 0; display: flex; flex-direction: column; }
     .top { display: flex; align-items: center; gap: 12px; padding: 12px 32px; background: rgba(241,245,246,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); }
-    .find { position: relative; width: min(420px, 100%); app-icon { position: absolute; left: 12px; top: 12px; color: var(--faint); } input { padding-left: 36px; } }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .find { position: relative; width: min(420px, 100%); app-icon { position: absolute; left: 12px; top: 12px; color: var(--faint); } input { padding-left: 36px; padding-right: 68px; } }
+    .find kbd { position: absolute; top: 9px; right: 9px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--faint); font: 500 .68rem var(--font-body); }
+    .search-preview { position: absolute; z-index: 70; top: calc(100% + 7px); left: 0; right: 0; overflow: hidden; padding: 5px; box-shadow: var(--shadow); }
+    .search-preview a { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; transition: background .16s ease-out; }
+    .search-preview a:hover { background: var(--brand-soft); }
+    .search-preview a strong { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .search-preview a span, .preview-message { color: var(--muted); font-size: .76rem; }
+    .preview-message { margin: 0; padding: 12px 10px; }
+    .preview-message.error { color: var(--coral); }
+    .preview-all { display: block; width: 100%; padding: 8px 10px; border: 0; border-top: 1px solid var(--line-2); background: transparent; color: var(--brand-d); text-align: left; font-size: .78rem; font-weight: 700; }
     .menu, .scrim { display: none; }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -92,6 +129,8 @@ const NAV: NavItem[] = [
       .open .scrim { display: block; position: fixed; inset: 0; background: rgba(13,42,46,.45); z-index: 30; }
       .menu { display: inline-flex; }
       .top { padding: 10px 14px; }
+      .find { width: min(420px, 100%); }
+      .find kbd { display: none; }
     }
   `]
 })
@@ -99,16 +138,43 @@ export class ShellComponent {
   auth = inject(AuthService);
   private router = inject(Router);
   private api = inject(AdminApi);
+  private requests = inject(RequestsApi);
+  private host = inject(ElementRef<HTMLElement>);
+  private dashboardRefresh = inject(DashboardRefreshService);
   private destroyRef = inject(DestroyRef);
+  @ViewChild('q') private searchInput?: ElementRef<HTMLInputElement>;
 
   drawer = signal(false);
   stats = signal<MyDashboard | null>(null);
+  previewOpen = signal(false);
+  previewLoading = signal(false);
+  previewError = signal('');
+  previewItems = signal<RequestListItem[]>([]);
+  private searchTerms = new Subject<string>();
+  protected readonly STATUS_LABEL = STATUS_LABEL;
 
   items = computed(() => NAV.filter(n => this.auth.hasRole(...n.roles)));
 
   constructor() {
+    this.searchTerms.pipe(
+      debounceTime(160),
+      distinctUntilChanged(),
+      switchMap(term => term ? this.requests.list(this.searchScope(), {
+          search: term, page: 1, pageSize: 5, sortBy: 'created', sortDir: 'desc'
+        }).pipe(catchError(error => {
+          this.previewLoading.set(false);
+          this.previewError.set(toApiError(error).message);
+          return EMPTY;
+        })) : EMPTY),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(result => {
+      this.previewItems.set(result.items);
+      this.previewLoading.set(false);
+      this.previewError.set('');
+    });
     this.refresh();
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
+    this.dashboardRefresh.changes$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
   }
 
   badgeFor(item: NavItem): number | null {
@@ -121,7 +187,44 @@ export class ShellComponent {
   find(ev: Event, term: string) {
     ev.preventDefault();
     const path = this.auth.role() === 'Assignee' ? '/assigned' : this.auth.role() === 'Admin' ? '/admin/requests' : '/my-requests';
+    this.previewOpen.set(false);
     this.router.navigate([path], { queryParams: { search: term.trim() || null } });
+  }
+
+  searchPreview(value: string) {
+    this.previewOpen.set(true);
+    this.previewError.set('');
+    const term = value.trim();
+    if (term.length < 2) {
+      this.previewItems.set([]);
+      this.previewLoading.set(false);
+      this.searchTerms.next('');
+      return;
+    }
+    this.previewLoading.set(true);
+    this.searchTerms.next(term);
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  focusGlobalSearch(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.searchInput?.nativeElement.focus();
+    } else if (event.key === 'Escape') {
+      this.previewOpen.set(false);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeSearchPreview(event: MouseEvent) {
+    if (event.target instanceof Node && !this.host.nativeElement.querySelector('.find')?.contains(event.target))
+      this.previewOpen.set(false);
+  }
+
+  private searchScope(): 'my' | 'assigned' | 'accessible' {
+    if (this.auth.role() === 'Assignee') return 'assigned';
+    if (this.auth.role() === 'Admin') return 'accessible';
+    return 'my';
   }
 
   private refresh() {
