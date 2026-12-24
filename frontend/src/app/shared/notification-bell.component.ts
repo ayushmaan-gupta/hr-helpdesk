@@ -115,7 +115,7 @@ type NotificationFilter = 'all' | 'unread' | 'urgent';
     .notification-trigger.is-open { background: var(--slate-soft); border-color: var(--line); }
     .bell-icon { transform-origin: 50% 12%; }
     .has-unread .bell-icon { animation: bell-ring .72s ease-out 1; }
-    .unread-badge { position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border: 2px solid var(--surface); border-radius: 999px; background: var(--coral); color: #fff; font-size: .65rem; line-height: 1; font-weight: 700; }
+    .unread-badge { position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border: 2px solid var(--surface); border-radius: 999px; background: var(--danger-bg); color: var(--danger-on); font-size: .65rem; line-height: 1; font-weight: 700; }
     .popover { position: absolute; z-index: 60; top: calc(100% + 10px); right: 0; width: min(390px, calc(100vw - 24px)); overflow: hidden; box-shadow: var(--shadow); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-7px); transition: opacity .16s ease, transform .16s ease, visibility .16s; }
     .popover.visible { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
     .popover-header { padding: 16px 16px 12px; }
@@ -138,11 +138,11 @@ type NotificationFilter = 'all' | 'unread' | 'urgent';
     .notification-item:hover, .notification-item.unread { background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
     .notification-item.urgent.unread { background: color-mix(in srgb, var(--coral) 5%, var(--surface)); }
     .item-icon { width: 34px; height: 34px; display: grid; flex: none; place-items: center; border-radius: 50%; }
-    .item-icon.info { background: var(--blue-soft); color: var(--blue); }
+    .item-icon.info { background: var(--blue-soft); color: var(--blue-text); }
     .item-icon.action { background: var(--brand-soft); color: var(--brand-d); }
-    .item-icon.success { background: var(--green-soft); color: var(--green); }
-    .item-icon.warning { background: var(--amber-soft); color: var(--amber); }
-    .item-icon.urgent { background: var(--coral-soft); color: var(--coral); }
+    .item-icon.success { background: var(--green-soft); color: var(--green-text); }
+    .item-icon.warning { background: var(--amber-soft); color: var(--amber-text); }
+    .item-icon.urgent { background: var(--coral-soft); color: var(--coral-text); }
     .item-content { min-width: 0; flex: 1; }
     .item-heading { display: flex; align-items: center; gap: 8px; }
     .item-heading h3 { flex: 1; min-width: 0; font-family: var(--font-body); font-size: .85rem; line-height: 1.3; }
@@ -151,11 +151,11 @@ type NotificationFilter = 'all' | 'unread' | 'urgent';
     .item-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
     .item-meta time { color: var(--faint); font-size: .72rem; white-space: nowrap; }
     .status { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: .68rem; line-height: 1.5; font-weight: 700; }
-    .status.info { background: var(--blue-soft); color: var(--blue); }
+    .status.info { background: var(--blue-soft); color: var(--blue-text); }
     .status.action { background: var(--brand-soft); color: var(--brand-d); }
-    .status.success { background: var(--green-soft); color: var(--green); }
-    .status.warning { background: var(--amber-soft); color: var(--amber); }
-    .status.urgent { background: var(--coral-soft); color: var(--coral); }
+    .status.success { background: var(--green-soft); color: var(--green-text); }
+    .status.warning { background: var(--amber-soft); color: var(--amber-text); }
+    .status.urgent { background: var(--coral-soft); color: var(--coral-text); }
     .item-actions { display: flex; justify-content: flex-end; gap: 14px; max-height: 0; overflow: hidden; opacity: 0; transition: opacity .14s, max-height .14s, margin .14s; }
     .notification-item:hover .item-actions, .notification-item:focus-within .item-actions { max-height: 24px; margin-top: 7px; opacity: 1; }
     .item-actions button, .item-actions a { display: inline-flex; align-items: center; gap: 4px; font-size: .73rem; }

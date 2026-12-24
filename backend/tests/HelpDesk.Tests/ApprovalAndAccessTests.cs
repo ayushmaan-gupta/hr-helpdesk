@@ -18,7 +18,7 @@ public class ApprovalPolicyTests
     }
 
     [Theory]
-    [InlineData(Roles.HrManager)]
+    [InlineData(Roles.Manager)]
     [InlineData(Roles.Admin)]
     public void Nobody_can_approve_their_own_request(string role)
     {
@@ -27,7 +27,7 @@ public class ApprovalPolicyTests
     }
 
     [Theory]
-    [InlineData(Roles.HrManager)]
+    [InlineData(Roles.Manager)]
     [InlineData(Roles.Admin)]
     public void Manager_and_admin_can_decide_someone_elses_request(string role)
     {
@@ -69,8 +69,8 @@ public class RequestAccessPolicyTests
     [Fact]
     public void Hr_manager_sees_approval_requests_but_not_confidential_ones()
     {
-        Assert.True(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.HrManager, new RequestAccessInfo(Owner, null, false, true)));
-        Assert.False(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.HrManager, new RequestAccessInfo(Owner, null, true, true)));
-        Assert.False(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.HrManager, new RequestAccessInfo(Owner, null, false, false)));
+        Assert.True(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.Manager, new RequestAccessInfo(Owner, null, false, true)));
+        Assert.False(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.Manager, new RequestAccessInfo(Owner, null, true, true)));
+        Assert.False(RequestAccessPolicy.CanView(Guid.NewGuid(), Roles.Manager, new RequestAccessInfo(Owner, null, false, false)));
     }
 }

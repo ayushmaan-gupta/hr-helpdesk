@@ -9,13 +9,13 @@ The application has four primary roles:
 1. Requester
 2. Assignee
 3. Admin
-4. HR Manager
+4. Manager
 
 Each user has one primary application role. All permissions must be enforced on the backend, not only through the Angular frontend.
 
 ## 2. General Permission Matrix
 
-| Feature / Action | Requester | Assignee | Admin | HR Manager |
+| Feature / Action | Requester | Assignee | Admin | Manager |
 |---|---|---|---|---|
 | Login / Logout | Yes | Yes | Yes | Yes |
 | View own profile | Yes | Yes | Yes | Yes |
@@ -78,7 +78,7 @@ An Assignee is an HR team member responsible for handling assigned requests.
 - Cannot manage users or sub-categories.
 - Cannot manually assign or reassign requests.
 - Cannot access confidential grievances unless assigned to them.
-- Cannot approve employment letter requests unless they also have the HR Manager or Admin role, which is not permitted under the single-primary-role model.
+- Cannot approve employment letter requests unless they also have the Manager or Admin role, which is not permitted under the single-primary-role model.
 
 ## 5. Admin Permissions
 
@@ -104,9 +104,9 @@ An Admin manages the application and monitors HR requests.
 - Maintain user and sub-category information.
 - Ensure application access rules are followed.
 
-## 6. HR Manager Permissions
+## 6. Manager Permissions
 
-The HR Manager is responsible for approval-related operations.
+The Manager is responsible for approval-related operations.
 
 ### Allowed Actions
 - View the pending approvals list.
@@ -132,7 +132,7 @@ Confidential grievances require stricter access control.
 | HR Assignee assigned to the grievance | Allowed |
 | Admin | Allowed |
 | Other Assignees | Denied |
-| HR Manager | Denied unless separately authorized as the request's Assignee, which is not part of the single-primary-role model |
+| Manager | Denied unless separately authorized as the request's Assignee, which is not part of the single-primary-role model |
 
 Additional rules:
 
@@ -157,6 +157,6 @@ The backend must enforce authorization for every protected endpoint.
 
 ## 9. Conclusion
 
-This permission matrix defines the access boundaries for Requester, Assignee, Admin and HR Manager roles.
+This permission matrix defines the access boundaries for Requester, Assignee, Admin and Manager roles.
 
 All permissions must be enforced through backend authorization and business rules to protect employee information and maintain the confidentiality of HR requests.

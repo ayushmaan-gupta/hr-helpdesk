@@ -65,8 +65,8 @@ public sealed partial class RequestService : IRequestService
                 q = q.Where(r => r.AssigneeId == uid);
                 break;
             case "approvals":
-                if (_me.Role != Roles.HrManager && _me.Role != Roles.Admin)
-                    throw new ForbiddenException("Only an HR Manager or Admin can see pending approvals.");
+                if (_me.Role != Roles.Manager && _me.Role != Roles.Admin)
+                    throw new ForbiddenException("Only a Manager or Admin can see pending approvals.");
                 q = q.Where(r => r.Status == RequestStatus.WaitingForApproval
                     && r.SubCategory.RequiresApproval
                     && r.RequesterId != uid
@@ -144,7 +144,7 @@ public sealed partial class RequestService : IRequestService
         {
             Roles.Admin => q,
             Roles.Assignee => q.Where(r => r.AssigneeId == uid || r.RequesterId == uid),
-            Roles.HrManager => q.Where(r => (r.SubCategory.RequiresApproval && !r.IsConfidential) || r.RequesterId == uid),
+            Roles.Manager => q.Where(r => (r.SubCategory.RequiresApproval && !r.IsConfidential) || r.RequesterId == uid),
             _ => q.Where(r => r.RequesterId == uid)
         };
     }
@@ -312,7 +312,7 @@ public sealed partial class RequestService : IRequestService
             CanUploadSupporting: (owner || handler) && s != RequestStatus.Resolved,
             CanUploadOutput: handler && canWork,
             CanDecideApproval: s == RequestStatus.WaitingForApproval && pendingApproval
-                && (_me.Role == Roles.HrManager || admin) && !owner,
+                && (_me.Role == Roles.Manager || admin) && !owner,
             CanGenerateAiDraft: handler && canWork && !r.IsConfidential
                 && r.SubCategory.FormType == FormType.EmploymentLetter);
     }

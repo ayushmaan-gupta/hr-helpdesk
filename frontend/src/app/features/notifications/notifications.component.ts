@@ -87,11 +87,11 @@ type NotificationFilter = 'all' | 'unread' | 'urgent';
     .notification-list li.unread { background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
     .notification-list li.urgent.unread { background: color-mix(in srgb, var(--coral) 5%, var(--surface)); }
     .item-icon { width: 40px; height: 40px; display: grid; flex: none; place-items: center; border-radius: 50%; }
-    .item-icon.info { background: var(--blue-soft); color: var(--blue); }
+    .item-icon.info { background: var(--blue-soft); color: var(--blue-text); }
     .item-icon.action { background: var(--brand-soft); color: var(--brand-d); }
-    .item-icon.success { background: var(--green-soft); color: var(--green); }
-    .item-icon.warning { background: var(--amber-soft); color: var(--amber); }
-    .item-icon.urgent { background: var(--coral-soft); color: var(--coral); }
+    .item-icon.success { background: var(--green-soft); color: var(--green-text); }
+    .item-icon.warning { background: var(--amber-soft); color: var(--amber-text); }
+    .item-icon.urgent { background: var(--coral-soft); color: var(--coral-text); }
     .item-content { min-width: 0; flex: 1; }
     .item-heading { display: flex; align-items: center; gap: 8px; color: var(--ink); }
     .item-heading strong { font-size: .94rem; }
@@ -100,11 +100,11 @@ type NotificationFilter = 'all' | 'unread' | 'urgent';
     .item-meta { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
     .item-meta time { margin-left: auto; color: var(--faint); font-size: .8rem; }
     .status { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: .72rem; font-weight: 700; }
-    .status.info { background: var(--blue-soft); color: var(--blue); }
+    .status.info { background: var(--blue-soft); color: var(--blue-text); }
     .status.action { background: var(--brand-soft); color: var(--brand-d); }
-    .status.success { background: var(--green-soft); color: var(--green); }
-    .status.warning { background: var(--amber-soft); color: var(--amber); }
-    .status.urgent { background: var(--coral-soft); color: var(--coral); }
+    .status.success { background: var(--green-soft); color: var(--green-text); }
+    .status.warning { background: var(--amber-soft); color: var(--amber-text); }
+    .status.urgent { background: var(--coral-soft); color: var(--coral-text); }
     .actions { display: flex; justify-content: flex-end; gap: 18px; margin-top: 9px; }
     .actions button, .actions a { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: var(--brand-d); font-size: .8rem; font-weight: 600; }
     .empty { padding: 56px 24px; }

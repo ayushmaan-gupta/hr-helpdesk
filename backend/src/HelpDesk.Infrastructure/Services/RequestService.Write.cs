@@ -71,7 +71,7 @@ public sealed partial class RequestService
                     _db.RequestApprovals.Add(new RequestApproval(request.Id, _me.UserId));
                     request.SetStatus(RequestStatus.WaitingForApproval);
                     _db.StatusHistories.Add(new StatusHistory(
-                        request.Id, RequestStatus.New, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for HR Manager approval"));
+                        request.Id, RequestStatus.New, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for Manager approval"));
                 }
                 else
                 {
@@ -95,7 +95,7 @@ public sealed partial class RequestService
         await NotifyAsync(NotificationEvent.Created, request, await EmailsAsync(new[] { request.RequesterId }, ct), ct);
 
         if (sub.RequiresApproval)
-            await NotifyAsync(NotificationEvent.ApprovalRequested, request, await _dir.EmailsForRoleAsync(Roles.HrManager, ct), ct);
+            await NotifyAsync(NotificationEvent.ApprovalRequested, request, await _dir.EmailsForRoleAsync(Roles.Manager, ct), ct);
         else if (assignedTo.HasValue)
             await NotifyAsync(NotificationEvent.Assigned, request, await EmailsAsync(new[] { assignedTo.Value }, ct), ct);
         else
@@ -168,7 +168,7 @@ public sealed partial class RequestService
         var ev = dto.Status == RequestStatus.Resolved ? NotificationEvent.Resolved : NotificationEvent.StatusChanged;
         await NotifyAsync(ev, r, await EmailsAsync(new[] { r.RequesterId }, ct), ct, dto.Reason);
         if (needsApprovalMail)
-            await NotifyAsync(NotificationEvent.ApprovalRequested, r, await _dir.EmailsForRoleAsync(Roles.HrManager, ct), ct);
+            await NotifyAsync(NotificationEvent.ApprovalRequested, r, await _dir.EmailsForRoleAsync(Roles.Manager, ct), ct);
 
         return await BuildDetailAsync(r, ct);
     }

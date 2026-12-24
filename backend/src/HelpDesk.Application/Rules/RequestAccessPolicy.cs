@@ -17,7 +17,7 @@ public static class RequestAccessPolicy
         return role switch
         {
             Roles.Assignee => r.AssigneeId == userId,
-            Roles.HrManager => !r.IsConfidential && r.RequiresApproval,
+            Roles.Manager => !r.IsConfidential && r.RequiresApproval,
             _ => false
         };
     }

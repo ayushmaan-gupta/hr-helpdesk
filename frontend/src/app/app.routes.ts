@@ -21,7 +21,7 @@ export const routes: Routes = [
         data: { scope: 'my', heading: 'My requests', sub: 'Everything you have asked HR for, and where it stands.' }
       },
       {
-        path: 'new', title: 'New request', canActivate: [roleGuard], data: { roles: ['Requester', 'Admin', 'HR Manager'] },
+        path: 'new', title: 'New request', canActivate: [roleGuard], data: { roles: ['Requester', 'Admin', 'Manager'] },
         loadComponent: () => import('./features/requests/new-request.component').then(m => m.NewRequestComponent)
       },
       {
@@ -30,7 +30,7 @@ export const routes: Routes = [
         data: { roles: ['Assignee', 'Admin'], scope: 'assigned', heading: 'Assigned to me', sub: 'Your queue, with overdue and urgent work first.' }
       },
       {
-        path: 'approvals', title: 'Pending approvals', canActivate: [roleGuard], data: { roles: ['HR Manager', 'Admin'] },
+        path: 'approvals', title: 'Pending approvals', canActivate: [roleGuard], data: { roles: ['Manager', 'Admin'] },
         loadComponent: () => import('./features/approvals/approvals.component').then(m => m.ApprovalsComponent)
       },
       {

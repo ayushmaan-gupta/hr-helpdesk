@@ -11,7 +11,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { ModalComponent } from '../../shared/modal.component';
 import { PagerComponent } from '../../shared/pager.component';
 
-const ROLES: Role[] = ['Requester', 'Assignee', 'HR Manager', 'Admin'];
+const ROLES: Role[] = ['Requester', 'Assignee', 'Manager', 'Admin'];
 
 @Component({
   selector: 'app-users',
@@ -120,7 +120,7 @@ export class UsersComponent {
   constructor() {
     this.load();
     this.api.subCategories(true).subscribe({ next: s => this.subs.set(s), error: () => undefined });
-    this.api.users({ pageSize: 100, isActive: true }).subscribe({ next: u => this.managers.set(u.items.filter(x => x.role === 'HR Manager' || x.role === 'Admin')), error: () => undefined });
+    this.api.users({ pageSize: 100, isActive: true }).subscribe({ next: u => this.managers.set(u.items.filter(x => x.role === 'Manager' || x.role === 'Admin')), error: () => undefined });
     this.filter.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.page = 1; this.load(); });
   }
 

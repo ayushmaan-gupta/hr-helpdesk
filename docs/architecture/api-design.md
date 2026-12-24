@@ -42,9 +42,9 @@ Authentication is handled using ASP.NET Core Identity and JWT.
 - Requester
 - Assignee
 - Admin
-- HR Manager
+- Manager
 
-The HR Manager has access to approval-related operations.
+The Manager has access to approval-related operations.
 
 ## 3. User Management APIs
 
@@ -187,7 +187,7 @@ If no assignee is available, the request remains New and the Admin is notified.
 | POST | `/api/approvals/{id}/approve` | Approve a request |
 | POST | `/api/approvals/{id}/reject` | Reject a request |
 
-**Access:** HR Manager and Admin.
+**Access:** Manager and Admin.
 
 Employment Letter requests enter Waiting for Approval automatically.
 

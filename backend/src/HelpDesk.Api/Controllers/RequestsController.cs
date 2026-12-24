@@ -32,7 +32,7 @@ public class RequestsController : ControllerBase
         Ok(await _requests.ListAsync("assigned", query, ct));
 
     [HttpGet("approvals")]
-    [Authorize(Roles = $"{Roles.HrManager},{Roles.Admin}")]
+    [Authorize(Roles = $"{Roles.Manager},{Roles.Admin}")]
     public async Task<ActionResult<PagedResult<RequestListItemDto>>> Approvals([FromQuery] RequestQuery query, CancellationToken ct) =>
         Ok(await _requests.ListAsync("approvals", query, ct));
 
@@ -78,7 +78,7 @@ public class RequestsController : ControllerBase
         Ok(await _requests.AssignAsync(id, dto, ct));
 
     [HttpPost("{id:guid}/approval")]
-    [Authorize(Roles = $"{Roles.HrManager},{Roles.Admin}")]
+    [Authorize(Roles = $"{Roles.Manager},{Roles.Admin}")]
     public async Task<ActionResult<RequestDetailDto>> Decide(Guid id, DecisionDto dto, CancellationToken ct) =>
         Ok(await _requests.DecideApprovalAsync(id, dto, ct));
 

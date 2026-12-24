@@ -79,20 +79,20 @@ public static class DemoData
         var l1 = Make("Employment verification letter for home loan", "Need a verification letter for the bank loan application.", letter, ayushman, 1, RequestStatus.New,
             details: new() { ["letterType"] = "Verification", ["purpose"] = "Home loan application", ["addressedTo"] = "HDFC Bank, Kanpur branch" });
         db.RequestApprovals.Add(new RequestApproval(l1.Id, ayushman));
-        Move(l1, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for HR Manager approval", 0);
+        Move(l1, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for Manager approval", 0);
 
         // 2. Letter in progress (approved)
         var l2 = Make("Salary certificate for visa application", "Please include the current CTC breakup.", letter, ananya, 3, RequestStatus.New, assignee: priya,
             details: new() { ["letterType"] = "Salary", ["purpose"] = "Visa application", ["addressedTo"] = "Embassy of Germany" });
         var a2 = new RequestApproval(l2.Id, ananya); a2.Approve(manager, "Approved"); db.RequestApprovals.Add(a2);
-        Move(l2, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for HR Manager approval", 0);
+        Move(l2, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for Manager approval", 0);
         Move(l2, RequestStatus.InProgress, manager, "Approved", 5);
 
         // 3. Rejected letter
         var l3 = Make("Experience letter for previous role", "Need an experience letter for my earlier team.", letter, ayushman, 6, RequestStatus.New,
             details: new() { ["letterType"] = "Experience", ["purpose"] = "Internal transfer", ["addressedTo"] = "Whom it may concern" });
         var a3 = new RequestApproval(l3.Id, ayushman); a3.Reject(manager, "Internal transfers do not need an experience letter."); db.RequestApprovals.Add(a3);
-        Move(l3, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for HR Manager approval", 0);
+        Move(l3, RequestStatus.WaitingForApproval, Guid.Empty, "Waiting for Manager approval", 0);
         Move(l3, RequestStatus.Resolved, manager, "Rejected: Internal transfers do not need an experience letter.", 4);
 
         // 4. Benefits, in progress, high priority

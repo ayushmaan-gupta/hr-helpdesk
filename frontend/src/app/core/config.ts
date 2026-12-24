@@ -2,7 +2,7 @@
 export const SHOW_DEMO_ACCOUNTS = true;
 
 // Roles allowed to view requests during the panel demo.
-export const DEMO_REQUESTS_VISIBLE_ROLES = ['Requester', 'Assignee', 'HR Manager', 'Admin'];
+export const DEMO_REQUESTS_VISIBLE_ROLES = ['Requester', 'Assignee', 'Manager', 'Admin'];
 export const DEMO_REQUEST_ERROR = 'Requests are temporarily unavailable. Please try again later.';
 
 export function canShowDemoRequests(role: string | null): boolean {
@@ -12,7 +12,7 @@ export function canShowDemoRequests(role: string | null): boolean {
 export const DEMO_ACCOUNTS = [
   { label: 'Employee', name: 'Ayushman Singh', email: 'ayushman@helpdesk.local' },
   { label: 'Assignee', name: 'Priya Sharma', email: 'priya@helpdesk.local' },
-  { label: 'HR manager', name: 'Vikram Sethi', email: 'hrmanager@helpdesk.local' },
+  { label: 'Manager', name: 'Vikram Sethi', email: 'hrmanager@helpdesk.local' },
   { label: 'Admin', name: 'Neha Kapoor', email: 'admin@helpdesk.local' }
 ];
 export const DEMO_PASSWORD = 'Welcome@123';

@@ -28,7 +28,7 @@ import { PagerComponent } from '../../shared/pager.component';
       </div>
 
       @if (error()) {
-        <div class="card empty"><span class="empty-mark" style="background:var(--coral-soft);color:var(--coral)"><app-icon name="alert" [size]="26" /></span><h3>We could not load requests</h3><p>{{ error() }}</p><button class="btn" (click)="load()">Try again</button></div>
+        <div class="card empty"><span class="empty-mark" style="background:var(--coral-soft);color:var(--coral-text)"><app-icon name="alert" [size]="26" /></span><h3>We could not load requests</h3><p>{{ error() }}</p><button class="btn" (click)="load()">Try again</button></div>
       } @else if (!data()) {
         <div class="list">@for (i of [1,2,3]; track i) { <div class="card card-pad"><div class="skeleton" style="height:70px"></div></div> }</div>
       } @else if (data()!.items.length === 0) {

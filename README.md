@@ -7,7 +7,7 @@ ASP.NET Core 10 (Clean Architecture) + PostgreSQL + Angular 22.
 |---|---|---|
 | Requester | My requests | Raise requests, reply, upload proof, reopen resolved requests |
 | Assignee | Assigned to me | Work the queue, change status and priority (with reason), internal notes, upload the finished letter, AI draft |
-| HR Manager | Pending approvals | Approve or reject letters and certificates (never their own) |
+| Manager | Pending approvals | Approve or reject letters and certificates (never their own) |
 | Admin | Dashboard | Users, roles, request types, assignments, monitoring, reports, activity log |
 
 ## Quick start (Docker)
@@ -32,7 +32,7 @@ If you ran an older version of this project against the same Postgres volume, re
 |---|---|
 | ayushman@helpdesk.local, ananya@helpdesk.local | Requester |
 | priya@helpdesk.local, rohan@helpdesk.local | Assignee |
-| hrmanager@helpdesk.local | HR Manager |
+| hrmanager@helpdesk.local | Manager |
 | admin@helpdesk.local | Admin |
 
 The login page has one-click buttons for these. Turn them off with `SHOW_DEMO_ACCOUNTS = false` in `frontend/src/app/core/config.ts`.
@@ -95,7 +95,7 @@ Infrastructure services; controllers only call services and return DTOs.
 
 `New → In progress → Blocked / Waiting for approval → Resolved → Reopened → In progress`. Invalid moves return **409**, permission problems **403**.
 
-- Employment Letters start in *Waiting for approval* and e-mail the HR Manager. Approval auto-assigns an assignee and moves to *In progress*;
+- Employment Letters start in *Waiting for approval* and e-mail the Manager. Approval auto-assigns an assignee and moves to *In progress*;
   if nobody is available it returns to *New* and Admin is e-mailed. **Rejection closes the request** (the brief has no "Rejected" status),
   records the reason, and a rejected request cannot be reopened.
 - Other requests are auto-assigned (fewest open requests, ties to the longest-idle assignee) and stay *New* until the assignee starts work.

@@ -33,7 +33,7 @@ Required roles:
 - Requester
 - Assignee
 - Admin
-- HR Manager
+- Manager
 
 A user may have an authorized role or combination of roles according to the application's access rules.
 
@@ -162,7 +162,7 @@ Stores approval decisions for requests requiring authorization.
 |---|---|---|
 | Id | UUID | Primary key |
 | RequestId | UUID | Foreign key to Requests |
-| ApproverId | UUID | HR Manager or Admin |
+| ApproverId | UUID | Manager or Admin |
 | Status | VARCHAR | Pending, Approved or Rejected |
 | Reason | TEXT | Approval or rejection reason |
 | CreatedAt | TIMESTAMPTZ | Approval creation time |
@@ -271,7 +271,7 @@ Email delivery failures must not interrupt the main request workflow.
 4. Sub-category default priorities must be applied automatically.
 5. Confidential grievance records must have restricted access.
 6. Internal notes must not be exposed to requesters.
-7. Employment letter requests require HR Manager approval.
+7. Employment letter requests require Manager approval.
 8. Employee record updates require supporting documents.
 9. Leave and attendance corrections require a valid date and internal reference.
 10. Deactivated sub-categories must remain linked to historical requests.

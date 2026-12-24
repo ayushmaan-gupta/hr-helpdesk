@@ -25,7 +25,7 @@ Every status change must be validated by the backend. Invalid transitions must b
 | In Progress | Blocked | Assignee / Admin | A reason is mandatory. |
 | Blocked | In Progress | Assignee / Admin | Pending information or action is available. |
 | In Progress | Waiting for Approval | Assignee / Admin / System | Approval is required. |
-| Waiting for Approval | In Progress | System | HR Manager or Admin approves the request; assignment follows. |
+| Waiting for Approval | In Progress | System | Manager or Admin approves the request; assignment follows. |
 | In Progress | Resolved | Assignee / Admin | Work is completed. |
 | Resolved | Reopen | Requester / Admin | Requester must provide a reason. |
 | Reopen | In Progress | System / Assignee / Admin | Request returns for further work, retaining its assignee when available. |
@@ -53,7 +53,7 @@ The response must contain a clear error message.
 
 ## 5. Role-Based Transition Permissions
 
-| Action | Requester | Assignee | Admin | HR Manager |
+| Action | Requester | Assignee | Admin | Manager |
 |---|---|---|---|---|
 | Create request with New status | Yes | No | Yes | Yes |
 | Set In Progress | No | Yes | Yes | No |
@@ -68,15 +68,15 @@ System-generated transitions are performed by backend workflow services and are 
 
 ## 6. Special Workflow: Employment Letter Approval
 
-Employment Letter requests require HR Manager approval before processing.
+Employment Letter requests require Manager approval before processing.
 
 ### Approval Flow
 
 1. Requester creates an Employment Letter request.
 2. System automatically sets the status to Waiting for Approval.
-3. HR Manager receives an approval notification.
-4. HR Manager reviews the request.
-5. HR Manager approves or rejects the request.
+3. Manager receives an approval notification.
+4. Manager reviews the request.
+5. Manager approves or rejects the request.
 
 ### If Approved
 
