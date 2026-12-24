@@ -28,7 +28,7 @@ type Scope = 'my' | 'assigned' | 'accessible';
           <h1 data-testid="list-heading">{{ heading() }}</h1>
           <p>{{ sub() }}</p>
         </div>
-        @if (auth.hasRole('Requester', 'Admin', 'HR Manager') && scope() === 'my') {
+        @if (auth.hasRole('Requester', 'Admin', 'Manager') && scope() === 'my') {
           <a class="btn primary" routerLink="/new" data-testid="new-request-button"><app-icon name="plus" />New request</a>
         }
       </div>
@@ -101,7 +101,7 @@ type Scope = 'my' | 'assigned' | 'accessible';
 
         @if (error()) {
           <div class="empty" data-testid="list-error">
-            <span class="empty-mark" style="background:var(--coral-soft);color:var(--coral)"><app-icon name="alert" [size]="26" /></span>
+            <span class="empty-mark" style="background:var(--coral-soft);color:var(--coral-text)"><app-icon name="alert" [size]="26" /></span>
             <h3>We could not load requests</h3><p>{{ error() }}</p>
             <button class="btn" type="button" (click)="load()" data-testid="retry-button"><app-icon name="refresh" [size]="16" />Try again</button>
           </div>
@@ -250,20 +250,20 @@ type Scope = 'my' | 'assigned' | 'accessible';
   styles: [`
     .attention { display: flex; gap: 8px; flex-wrap: wrap; }
     .attention-filter { border: 0; cursor: pointer; transition: background .16s ease-out, box-shadow .16s ease-out, transform .16s ease-out; }
-    .attention-filter:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(13,42,46,.08); }
+    .attention-filter:hover { transform: translateY(-1px); box-shadow: var(--shadow-soft); }
     .attention-filter.selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent); }
     .request-card { overflow: hidden; }
     .tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line-2); overflow-x: auto; scrollbar-width: thin; }
     .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; padding: 10px 12px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .16s ease-out, color .16s ease-out, border-color .16s ease-out; }
     .tabs button:hover { color: var(--ink); background: var(--bg); } .tabs button.on { color: var(--brand-d); background: var(--brand-soft); border-bottom-color: var(--brand); }
-    .filters { display: flex; gap: 10px; padding: 14px 16px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line-2); background: #fbfdfd; }
+    .filters { display: flex; gap: 10px; padding: 14px 16px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line-2); background: var(--surface-2); }
     .filters .field { width: 160px; }
     .results-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 16px; color: var(--muted); font-size: .86rem; border-bottom: 1px solid var(--line-2); }
     .results-bar strong { color: var(--ink); font-size: .9rem; }
     .request-table { min-width: 1000px; }
     .request-table.assignee-table { min-width: 940px; }
     .request-table tbody tr { transition: background .15s; }
-    .request-table tbody tr:hover td { background: #f5faf9; }
+    .request-table tbody tr:hover td { background: var(--row-hover); }
     .request-table tbody tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--coral); }
     .sort-trigger { display: inline-flex; gap: 4px; align-items: center; border: 0; padding: 3px 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; }
     .sort-trigger:hover { color: var(--ink); }
@@ -271,14 +271,14 @@ type Scope = 'my' | 'assigned' | 'accessible';
     .request-meta { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
     .request-reference { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .01em; }
     .type-name { display: inline-block; max-width: 190px; color: var(--ink-2); line-height: 1.35; }
-    .confidential-flag { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 7px; color: var(--violet); background: var(--violet-soft); vertical-align: middle; }
+    .confidential-flag { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 7px; color: var(--violet-text); background: var(--violet-soft); vertical-align: middle; }
     .quick-actions-cell { width: 1%; }
     .quick-actions { display: flex; justify-content: flex-end; gap: 6px; opacity: 0; transform: translateX(4px); transition: opacity .16s ease-out, transform .16s ease-out; }
     .request-table tr:hover .quick-actions, .request-table tr:focus-within .quick-actions { opacity: 1; transform: none; }
     .quick-actions button { padding: 4px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--brand-d); font-size: .75rem; font-weight: 700; }
     .quick-actions button:hover { background: var(--brand-soft); }
-    .drawer-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(13,42,46,.28); animation: drawer-fade .18s ease-out; }
-    .detail-drawer { position: fixed; z-index: 81; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(520px, 100vw); background: var(--surface); box-shadow: -16px 0 40px rgba(13,42,46,.16); animation: drawer-slide .2s ease-out; }
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 80; background: var(--overlay); animation: drawer-fade .18s ease-out; }
+    .detail-drawer { position: fixed; z-index: 81; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(520px, 100vw); background: var(--surface); box-shadow: var(--shadow-drawer); animation: drawer-slide .2s ease-out; }
     .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid var(--line-2); }
     .drawer-head h2 { margin-top: 3px; font-size: 1.15rem; }
     .drawer-ref { color: var(--brand-d); font-size: .78rem; font-weight: 700; }
@@ -310,8 +310,8 @@ type Scope = 'my' | 'assigned' | 'accessible';
       .request-table.assignee-table { min-width: 0; }
       .request-table thead { display: none; }
       .request-table tbody { display: grid; gap: 10px; padding: 12px; }
-      .request-table tr { display: grid; gap: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 3px rgba(13,42,46,.04); }
-      .request-table tr.hot { border-color: #f2b9ae; }
+      .request-table tr { display: grid; gap: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+      .request-table tr.hot { border-color: var(--coral-border); }
       .request-table tr.hot td:first-child { box-shadow: none; }
       .request-table td { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border: 0; text-align: right; }
       .request-table td::before { content: attr(data-label); color: var(--muted); font-size: .78rem; font-weight: 600; text-align: left; }

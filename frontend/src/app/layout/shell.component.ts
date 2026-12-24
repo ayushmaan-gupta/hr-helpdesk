@@ -12,15 +12,16 @@ import { toApiError } from '../core/http';
 import { AvatarComponent } from '../shared/avatar.component';
 import { IconComponent } from '../shared/icon.component';
 import { NotificationBellComponent } from '../shared/notification-bell.component';
+import { ThemeToggleComponent } from '../shared/theme-toggle.component';
 
 interface NavItem { label: string; path: string; icon: string; roles: Role[]; badge?: 'approvals' | 'assigned'; }
 
 const NAV: NavItem[] = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: 'grid', roles: ['Admin'] },
-  { label: 'My requests', path: '/my-requests', icon: 'inbox', roles: ['Requester', 'HR Manager', 'Admin'] },
-  { label: 'New request', path: '/new', icon: 'plus', roles: ['Requester', 'HR Manager', 'Admin'] },
+  { label: 'My requests', path: '/my-requests', icon: 'inbox', roles: ['Requester', 'Manager', 'Admin'] },
+  { label: 'New request', path: '/new', icon: 'plus', roles: ['Requester', 'Manager', 'Admin'] },
   { label: 'Assigned to me', path: '/assigned', icon: 'list', roles: ['Assignee'], badge: 'assigned' },
-  { label: 'Pending approvals', path: '/approvals', icon: 'shield', roles: ['HR Manager', 'Admin'], badge: 'approvals' },
+  { label: 'Pending approvals', path: '/approvals', icon: 'shield', roles: ['Manager', 'Admin'], badge: 'approvals' },
   { label: 'All requests', path: '/admin/requests', icon: 'list', roles: ['Admin'] },
   { label: 'Users', path: '/admin/users', icon: 'users', roles: ['Admin'] },
   { label: 'Request types', path: '/admin/subcategories', icon: 'tag', roles: ['Admin'] },
@@ -30,12 +31,12 @@ const NAV: NavItem[] = [
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, AvatarComponent, NotificationBellComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, AvatarComponent, NotificationBellComponent, ThemeToggleComponent],
   template: `
     <div class="layout" [class.open]="drawer()">
       <aside class="side" data-testid="sidebar">
         <a class="brand" [routerLink]="auth.landing()" aria-label="HR HelpDesk home">
-          <span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M7 5v14M17 5v14M7 12h10"/></svg></span>
+          <span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M7 5v14M17 5v14M7 12h10"/></svg></span>
           <span class="name">HR HelpDesk</span>
         </a>
         <nav>
@@ -86,6 +87,7 @@ const NAV: NavItem[] = [
           </form>
           <span class="spacer"></span>
           <div class="top-actions">
+            <app-theme-toggle />
             <app-notification-bell />
             <button class="btn sm" type="button" (click)="auth.logout()" data-testid="logout-button"><app-icon name="logout" [size]="16" />Sign out</button>
           </div>
@@ -95,21 +97,21 @@ const NAV: NavItem[] = [
     </div>`,
   styles: [`
     .layout { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
-    .side { background: var(--ink); color: #cfe0e2; display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh; }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; color: #fff; text-decoration: none; }
-    .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; }
+    .side { background: var(--sidebar-bg); color: var(--sidebar-copy); display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--sidebar-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; color: var(--sidebar-strong); text-decoration: none; }
+    .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); color: var(--brand-on); display: grid; place-items: center; }
     .name { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; }
     nav { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow: auto; }
-    nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: #b9cfd2; font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
-    nav a:hover { background: var(--ink-2); color: #fff; }
-    nav a.active { background: var(--brand); color: #fff; }
-    .count { margin-left: auto; background: var(--coral); color: #fff; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
-    .who { display: flex; align-items: center; gap: 10px; padding: 12px 8px 4px; border-top: 1px solid var(--ink-3); margin-top: 10px; }
+    nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--sidebar-copy); font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
+    nav a:hover { background: var(--sidebar-hover); color: var(--sidebar-strong); }
+    nav a.active { background: var(--brand); color: var(--brand-on); }
+    .count { margin-left: auto; background: var(--coral); color: var(--brand-on); font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+    .who { display: flex; align-items: center; gap: 10px; padding: 12px 8px 4px; border-top: 1px solid var(--sidebar-border); margin-top: 10px; }
     .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-    .meta strong { color: #fff; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meta span { font-size: .78rem; color: #8fb0b4; }
+    .meta strong { color: var(--sidebar-strong); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta span { font-size: .78rem; color: var(--sidebar-muted); }
     .main { min-width: 0; display: flex; flex-direction: column; }
-    .top { display: flex; align-items: center; gap: 12px; padding: 12px 32px; background: rgba(241,245,246,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); }
+    .top { display: flex; align-items: center; gap: 12px; padding: 12px 32px; background: var(--topbar-bg); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .find { position: relative; width: min(420px, 100%); app-icon { position: absolute; left: 12px; top: 12px; color: var(--faint); } input { padding-left: 36px; padding-right: 68px; } }
     .find kbd { position: absolute; top: 9px; right: 9px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--faint); font: 500 .68rem var(--font-body); }
@@ -119,14 +121,14 @@ const NAV: NavItem[] = [
     .search-preview a strong { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .search-preview a span, .preview-message { color: var(--muted); font-size: .76rem; }
     .preview-message { margin: 0; padding: 12px 10px; }
-    .preview-message.error { color: var(--coral); }
+    .preview-message.error { color: var(--coral-text); }
     .preview-all { display: block; width: 100%; padding: 8px 10px; border: 0; border-top: 1px solid var(--line-2); background: transparent; color: var(--brand-d); text-align: left; font-size: .78rem; font-weight: 700; }
     .menu, .scrim { display: none; }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
       .side { position: fixed; z-index: 40; width: 270px; transform: translateX(-100%); transition: transform .2s; }
       .open .side { transform: none; }
-      .open .scrim { display: block; position: fixed; inset: 0; background: rgba(13,42,46,.45); z-index: 30; }
+      .open .scrim { display: block; position: fixed; inset: 0; background: var(--overlay); z-index: 30; }
       .menu { display: inline-flex; }
       .top { padding: 10px 14px; }
       .find { width: min(420px, 100%); }

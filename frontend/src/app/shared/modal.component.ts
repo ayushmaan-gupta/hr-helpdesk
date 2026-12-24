@@ -17,8 +17,8 @@ import { IconComponent } from './icon.component';
       </div>
     </div>`,
   styles: [`
-    .backdrop { position: fixed; inset: 0; background: rgba(13,42,46,.5); display: grid; place-items: center; padding: 20px; z-index: 50; animation: fade .15s ease; }
-    .dialog { background: #fff; border-radius: 16px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(13,42,46,.35); animation: rise .18s ease; }
+    .backdrop { position: fixed; inset: 0; background: var(--overlay-strong); display: grid; place-items: center; padding: 20px; z-index: 50; animation: fade .15s ease; }
+    .dialog { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-modal); animation: rise .18s ease; }
     header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 8px; }
     .body { padding: 8px 22px 18px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
     footer { padding: 14px 22px; border-top: 1px solid var(--line-2); display: flex; justify-content: flex-end; gap: 10px; }

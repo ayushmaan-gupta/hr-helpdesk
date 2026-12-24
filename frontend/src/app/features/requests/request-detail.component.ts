@@ -33,7 +33,7 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
 
       @if (error()) {
         <div class="card empty" data-testid="detail-error">
-          <span class="empty-mark" style="background:var(--coral-soft);color:var(--coral)"><app-icon name="alert" [size]="26" /></span>
+          <span class="empty-mark" style="background:var(--coral-soft);color:var(--coral-text)"><app-icon name="alert" [size]="26" /></span>
           <h3>{{ notFound() ? 'Request not found' : 'We could not load requests' }}</h3>
           <p>{{ notFound() ? 'It may not exist, or you may not have access to it.' : error() }}</p>
           <a class="btn" routerLink="/">Go to your request list</a>
@@ -263,7 +263,7 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
     .journey li { flex: 1; min-width: 120px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
     .journey li:not(:last-child)::after { content: ''; position: absolute; top: 13px; left: calc(50% + 18px); right: calc(-50% + 18px); height: 3px; background: var(--line); border-radius: 2px; }
     .journey li.done:not(:last-child)::after { background: var(--brand); }
-    .node { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); background: #fff; display: grid; place-items: center; color: #fff; z-index: 1; }
+    .node { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); background: var(--surface-2); display: grid; place-items: center; color: var(--brand-on); z-index: 1; }
     .done .node { background: var(--brand); border-color: var(--brand); } .current .node { border-color: var(--brand); box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 22%, transparent); }
     .bad .node { background: var(--coral); border-color: var(--coral); } .lbl { font-weight: 600; font-size: .88rem; color: var(--ink); } .todo .lbl { color: var(--faint); } .note { font-size: .78rem; color: var(--muted); }
     .done-card { align-items: center; }
@@ -272,21 +272,21 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
     .tabs button.on { color: var(--brand-d); border-bottom-color: var(--brand); } .n { background: var(--slate-soft); border-radius: 999px; padding: 0 7px; font-size: .75rem; margin-left: 4px; }
     .chat { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
     .msg { display: flex; gap: 12px; align-items: flex-start; } .bubble { background: var(--bg); border-radius: 4px 14px 14px 14px; padding: 10px 14px; max-width: 640px; min-width: 0; }
-    .mine .bubble { background: var(--brand-soft); } .internal .bubble { background: var(--amber-soft); border: 1px dashed #e0b45a; }
+    .mine .bubble { background: var(--brand-soft); } .internal .bubble { background: var(--amber-soft); border: 1px dashed var(--amber-border); }
     .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; } .bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
     .composer { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
     .files { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
     .file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; flex-wrap: wrap; }
-    .fi { width: 36px; height: 36px; border-radius: 10px; background: var(--slate-soft); display: grid; place-items: center; color: var(--muted); } .fi.out { background: var(--green-soft); color: var(--green); }
+    .fi { width: 36px; height: 36px; border-radius: 10px; background: var(--slate-soft); display: grid; place-items: center; color: var(--muted); } .fi.out { background: var(--green-soft); color: var(--green-text); }
     .fm { flex: 1; display: flex; flex-direction: column; min-width: 160px; overflow-wrap: anywhere; }
     .timeline { list-style: none; margin: 0; padding: 18px 22px; display: flex; flex-direction: column; gap: 18px; position: relative; }
     .timeline li { display: flex; gap: 14px; position: relative; } .timeline li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 26px; bottom: -18px; width: 2px; background: var(--line-2); }
     .tl-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--slate-soft); color: var(--muted); }
-    .tl-dot.teal { background: var(--brand-soft); color: var(--brand-d); } .tl-dot.green { background: var(--green-soft); color: var(--green); } .tl-dot.coral { background: var(--coral-soft); color: var(--coral); } .tl-dot.violet { background: var(--violet-soft); color: var(--violet); } .tl-dot.amber { background: var(--amber-soft); color: var(--amber); }
+    .tl-dot.teal { background: var(--brand-soft); color: var(--brand-d); } .tl-dot.green { background: var(--green-soft); color: var(--green-text); } .tl-dot.coral { background: var(--coral-soft); color: var(--coral-text); } .tl-dot.violet { background: var(--violet-soft); color: var(--violet-text); } .tl-dot.amber { background: var(--amber-soft); color: var(--amber-text); }
     .person { display: flex; gap: 12px; align-items: center; } .person div { display: flex; flex-direction: column; line-height: 1.3; } .ph { width: 30px; height: 30px; border-radius: 50%; border: 2px dashed var(--line); }
-    .sla strong { font-family: var(--font-head); font-size: 1.25rem; color: var(--ink); display: block; } .sla.late strong { color: var(--coral); }
+    .sla strong { font-family: var(--font-head); font-size: 1.25rem; color: var(--ink); display: block; } .sla.late strong { color: var(--coral-text); }
     .meter { height: 8px; border-radius: 6px; background: var(--slate-soft); overflow: hidden; } .meter span { display: block; height: 100%; background: var(--brand); border-radius: 6px; } .meter span.late { background: var(--coral); }
-    .ai { border-color: #c9e4e1; background: linear-gradient(180deg, #f5fbfa, #fff 60%); }
+    .ai { border-color: var(--line); background: var(--ai-surface); }
     .ai textarea { font-size: .88rem; }
     @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .side { position: static; } }
   `]

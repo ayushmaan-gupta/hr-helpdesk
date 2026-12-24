@@ -98,7 +98,7 @@ public sealed class DashboardService : IDashboardService
         q = _me.Role switch
         {
             Roles.Assignee => q.Where(r => r.AssigneeId == uid),
-            Roles.HrManager => q.Where(r =>
+            Roles.Manager => q.Where(r =>
                 r.Status == RequestStatus.WaitingForApproval
                 && r.SubCategory.RequiresApproval
                 && r.RequesterId != uid

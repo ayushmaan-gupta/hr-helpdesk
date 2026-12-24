@@ -45,7 +45,7 @@ public static class DataSeeder
     public static readonly (string Email, string Name, string Role, string Dept)[] Users =
     [
         ("admin@helpdesk.local", "Neha Kapoor", Roles.Admin, "HR Operations"),
-        ("hrmanager@helpdesk.local", "Vikram Sethi", Roles.HrManager, "Human Resources"),
+        ("hrmanager@helpdesk.local", "Vikram Sethi", Roles.Manager, "Human Resources"),
         ("priya@helpdesk.local", "Priya Sharma", Roles.Assignee, "Human Resources"),
         ("rohan@helpdesk.local", "Rohan Verma", Roles.Assignee, "Human Resources"),
         ("ayushman@helpdesk.local", "Ayushman Singh", Roles.Requester, "Engineering"),
@@ -71,7 +71,7 @@ public static class DataSeeder
         if (!await db.SubCategories.AnyAsync(ct))
         {
             db.SubCategories.AddRange(
-                new SubCategory(category.Id, "Employment Letters", "Verification, salary and experience letters. Needs HR Manager approval.", Priority.Medium, 3, requiresApproval: true, formType: FormType.EmploymentLetter),
+                new SubCategory(category.Id, "Employment Letters", "Verification, salary and experience letters. Needs Manager approval.", Priority.Medium, 3, requiresApproval: true, formType: FormType.EmploymentLetter),
                 new SubCategory(category.Id, "Onboarding & Offboarding", "Joining formalities and exit clearance.", Priority.Medium, 5),
                 new SubCategory(category.Id, "Benefits & Insurance", "Add dependents, claims guidance and benefit questions.", Priority.Medium, 5),
                 new SubCategory(category.Id, "Grievance (Confidential)", "A private complaint. Only you, your assignee and Admin can see it.", Priority.High, 3, isConfidential: true, formType: FormType.Grievance),
@@ -104,7 +104,7 @@ public static class DataSeeder
                 await userManager.AddToRoleAsync(user, role);
             }
 
-            if (role == Roles.HrManager) managerId = user.Id;
+            if (role == Roles.Manager) managerId = user.Id;
         }
 
         if (managerId.HasValue)

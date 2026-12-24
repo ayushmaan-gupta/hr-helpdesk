@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The HR HelpDesk System is a web-based application that allows employees to raise and track HR requests. HR Assignees handle requests, HR Managers approve specific requests, and Administrators manage users, categories, assignments and system operations.
+The HR HelpDesk System is a web-based application that allows employees to raise and track HR requests. HR Assignees handle requests, Managers approve specific requests, and Administrators manage users, categories, assignments and system operations.
 
 The application follows Clean Architecture principles using Angular, .NET 10 Web API and PostgreSQL.
 
@@ -49,7 +49,7 @@ The application follows Clean Architecture principles using Angular, .NET 10 Web
 - Displays role-specific dashboards.
 - Allows employees to create and track HR requests.
 - Allows HR Assignees to manage assigned requests.
-- Provides approval screens for HR Managers.
+- Provides approval screens for Managers.
 - Provides administrative screens.
 - Uses HTTP services to communicate with the backend API.
 

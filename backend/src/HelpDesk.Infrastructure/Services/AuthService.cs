@@ -74,7 +74,7 @@ public sealed class AuthService : IAuthService
     {
         Roles.Admin => "/admin/dashboard",
         Roles.Assignee => "/assigned",
-        Roles.HrManager => "/approvals",
+        Roles.Manager => "/approvals",
         _ => "/my-requests"
     };
 }

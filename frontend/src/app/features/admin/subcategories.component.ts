@@ -54,7 +54,7 @@ const FORM_TYPES: { value: FormType; label: string }[] = [
             <div class="field" [class.invalid]="bad('slaWorkingDays')"><label for="s-sla">Deadline in working days</label><input id="s-sla" type="number" min="1" max="60" formControlName="slaWorkingDays" data-testid="sub-sla" />
               @if (bad('slaWorkingDays')) { <span class="error">Use 1 to 60 days.</span> }</div>
             <div class="field full"><label for="s-form">Form</label><select id="s-form" formControlName="formType" data-testid="sub-form">@for (f of formTypes; track f.value) { <option [value]="f.value">{{ f.label }}</option> }</select></div>
-            <label class="check full"><input type="checkbox" formControlName="requiresApproval" />HR Manager approval is required before work starts</label>
+            <label class="check full"><input type="checkbox" formControlName="requiresApproval" />Manager approval is required before work starts</label>
             <label class="check full"><input type="checkbox" formControlName="isConfidential" />Confidential: restricted visibility, masked emails, never sent to AI</label>
             <label class="check full"><input type="checkbox" formControlName="requiresAttachment" />A supporting document is required</label>
           </form>

@@ -56,7 +56,7 @@ export class AuthService {
     switch (this.role()) {
       case 'Admin': return '/admin/dashboard';
       case 'Assignee': return '/assigned';
-      case 'HR Manager': return '/approvals';
+      case 'Manager': return '/approvals';
       default: return '/my-requests';
     }
   }

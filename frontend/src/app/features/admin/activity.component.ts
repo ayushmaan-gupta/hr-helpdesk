@@ -35,7 +35,7 @@ const ICON: Record<string, string> = { status: 'clock', priority: 'flag', assign
     </div>`,
   styles: [`
     .log { list-style: none; margin: 0; padding: 8px 20px; } .log li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line-2); } .log li:last-child { border: 0; } .txt { flex: 1; }
-    .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-d); } .ic.priority { background: var(--coral-soft); color: var(--coral); } .ic.assignment { background: var(--blue-soft); color: var(--blue); }
+    .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-d); } .ic.priority { background: var(--coral-soft); color: var(--coral-text); } .ic.assignment { background: var(--blue-soft); color: var(--blue-text); }
   `]
 })
 export class ActivityComponent {

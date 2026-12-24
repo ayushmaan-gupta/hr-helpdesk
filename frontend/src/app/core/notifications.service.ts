@@ -122,7 +122,7 @@ const NOTIFICATIONS: Record<Role, NotificationSeed[]> = {
       initiallyUnread: false
     }
   ],
-  'HR Manager': [
+  Manager: [
     {
       id: 'hr-approval-pending',
       title: 'Approval request waiting',
@@ -227,7 +227,7 @@ const NOTIFICATIONS: Record<Role, NotificationSeed[]> = {
 const ROLE_LABEL: Record<Role, string> = {
   Requester: 'Employee',
   Assignee: 'Assignee',
-  'HR Manager': 'HR Agent',
+  Manager: 'Manager',
   Admin: 'Admin'
 };
 

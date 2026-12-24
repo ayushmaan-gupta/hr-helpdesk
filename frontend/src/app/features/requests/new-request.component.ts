@@ -188,7 +188,7 @@ export function addWorkingDays(start: Date, days: number): Date {
             <h3>What happens next</h3>
             <ol>
               <li>Your request gets a reference number and is saved.</li>
-              @if (selected()!.requiresApproval) { <li>The HR Manager reviews it and approves or declines it.</li> }
+              @if (selected()!.requiresApproval) { <li>The Manager reviews it and approves or declines it.</li> }
               <li>@if (selected()!.requiresApproval) { After approval, an } @else { An } available assignee is assigned automatically.</li>
               <li>You get an email at each step and can reply here.</li>
             </ol>
@@ -205,9 +205,9 @@ export function addWorkingDays(start: Date, days: number): Date {
   styles: [`
     .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
     .type { text-align: left; padding: 20px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .1s; font: inherit; }
-    .type:hover { border-color: var(--brand); box-shadow: 0 8px 24px rgba(14,138,131,.14); transform: translateY(-2px); }
+    .type:hover { border-color: var(--brand); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
     .ico { width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-d); display: grid; place-items: center; }
-    .ico.private { background: var(--violet-soft); color: var(--violet); }
+    .ico.private { background: var(--violet-soft); color: var(--violet-text); }
     .type p { flex: 1; font-size: .92rem; }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
     .next { position: sticky; top: 84px; } .next ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); }

@@ -1,4 +1,4 @@
-export type Role = 'Requester' | 'Assignee' | 'Admin' | 'HR Manager';
+export type Role = 'Requester' | 'Assignee' | 'Admin' | 'Manager';
 export type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
 export type RequestStatus = 'New' | 'InProgress' | 'Blocked' | 'WaitingForApproval' | 'Resolved' | 'Reopened';
 export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
