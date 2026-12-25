@@ -44,7 +44,7 @@ public class AuthServiceLockoutTests
         new(Mock.Of<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 
     private static AuthService Build(Mock<UserManager<ApplicationUser>> um) =>
-        new(um.Object, Mock.Of<ITokenService>(), Mock.Of<ICurrentUser>(), NullLogger<AuthService>.Instance);
+        new(um.Object, Mock.Of<ITokenService>(), Mock.Of<ICurrentUser>(), NullLogger<AuthService>.Instance, new AppSettings());
 
     [Fact]
     public async Task Unknown_email_gets_the_generic_error()
@@ -103,6 +103,33 @@ public class AuthServiceLockoutTests
     }
 
     [Fact]
+    public async Task Password_reset_request_for_unknown_email_returns_without_sending()
+    {
+        var um = UserManagerMock();
+        um.Setup(m => m.FindByEmailAsync("nobody@x.com")).ReturnsAsync((ApplicationUser?)null);
+
+        await Build(um).RequestPasswordResetAsync(new PasswordResetRequest("nobody@x.com"), CancellationToken.None);
+
+        um.Verify(m => m.GeneratePasswordResetTokenAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Invalid_password_reset_token_is_rejected()
+    {
+        var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "a@x.com", FullName = "A" };
+        var um = UserManagerMock();
+        um.Setup(m => m.FindByEmailAsync("a@x.com")).ReturnsAsync(user);
+        um.Setup(m => m.ResetPasswordAsync(user, "expired-token", "NewPassword1!"))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "InvalidToken" }));
+
+        var succeeded = await Build(um).CompletePasswordResetAsync(
+            new CompletePasswordResetRequest("a@x.com", "expired-token", "NewPassword1!"),
+            CancellationToken.None);
+
+        Assert.False(succeeded);
+    }
+
+    [Fact]
     public async Task Successful_login_resets_the_failure_counter()
     {
         var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "a@x.com", FullName = "A" };
@@ -115,7 +142,7 @@ public class AuthServiceLockoutTests
 
         var tokens = new Mock<ITokenService>();
         tokens.Setup(t => t.Create(It.IsAny<UserProfileDto>())).Returns(("jwt", DateTimeOffset.UtcNow.AddHours(1)));
-        var svc = new AuthService(um.Object, tokens.Object, Mock.Of<ICurrentUser>(), NullLogger<AuthService>.Instance);
+        var svc = new AuthService(um.Object, tokens.Object, Mock.Of<ICurrentUser>(), NullLogger<AuthService>.Instance, new AppSettings());
 
         var result = await svc.LoginAsync(new LoginRequest("a@x.com", "Right1!pass"), CancellationToken.None);
 

@@ -6,6 +6,8 @@ namespace HelpDesk.Application.Interfaces;
 public interface IAuthService
 {
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct);
+    Task RequestPasswordResetAsync(PasswordResetRequest request, CancellationToken ct);
+    Task<bool> CompletePasswordResetAsync(CompletePasswordResetRequest request, CancellationToken ct);
     Task<UserProfileDto> GetProfileAsync(CancellationToken ct);
 }
 

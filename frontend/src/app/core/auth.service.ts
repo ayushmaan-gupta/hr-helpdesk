@@ -35,6 +35,14 @@ export class AuthService {
     return this.http.post<AuthResponse>('/api/auth/login', { email, password });
   }
 
+  requestPasswordReset(email: string) {
+    return this.http.post<void>('/api/auth/password-reset', { email });
+  }
+
+  completePasswordReset(email: string, token: string, newPassword: string) {
+    return this.http.post<void>('/api/auth/password-reset/complete', { email, token, newPassword });
+  }
+
   accept(res: AuthResponse) {
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));

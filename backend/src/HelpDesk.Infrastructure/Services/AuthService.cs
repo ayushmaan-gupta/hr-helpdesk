@@ -3,8 +3,11 @@ using HelpDesk.Application.Dtos;
 using HelpDesk.Application.Interfaces;
 using HelpDesk.Infrastructure.Identity;
 using HelpDesk.Infrastructure.Persistence;
+using HelpDesk.Infrastructure.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using System.Net;
+using System.Net.Mail;
 
 namespace HelpDesk.Infrastructure.Services;
 
@@ -14,13 +17,15 @@ public sealed class AuthService : IAuthService
     private readonly ITokenService _tokens;
     private readonly ICurrentUser _me;
     private readonly ILogger<AuthService> _log;
+    private readonly AppSettings _settings;
 
-    public AuthService(UserManager<ApplicationUser> users, ITokenService tokens, ICurrentUser me, ILogger<AuthService> log)
+    public AuthService(UserManager<ApplicationUser> users, ITokenService tokens, ICurrentUser me, ILogger<AuthService> log, AppSettings settings)
     {
         _users = users;
         _tokens = tokens;
         _me = me;
         _log = log;
+        _settings = settings;
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
@@ -59,6 +64,55 @@ public sealed class AuthService : IAuthService
         var (token, expires) = _tokens.Create(profile);
 
         return new AuthResponse(token, expires, profile, LandingFor(role));
+    }
+
+    public async Task RequestPasswordResetAsync(PasswordResetRequest request, CancellationToken ct)
+    {
+        var user = await _users.FindByEmailAsync(request.Email.Trim());
+        if (user is null || !user.IsActive || string.IsNullOrWhiteSpace(user.Email)) return;
+
+        var token = await _users.GeneratePasswordResetTokenAsync(user);
+        if (!_settings.Smtp.Enabled)
+        {
+            _log.LogWarning("A password reset was requested but SMTP is not configured.");
+            return;
+        }
+
+        var resetUrl = $"{_settings.BaseUrl}/reset-password?token={Uri.EscapeDataString(token)}&email={Uri.EscapeDataString(user.Email)}";
+        var safeUrl = WebUtility.HtmlEncode(resetUrl);
+        var subject = "Reset your HR HelpDesk password";
+        var body = $"<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:520px\">" +
+            "<h2>Reset your password</h2>" +
+            "<p>Use the link below to choose a new password. If you did not request this, you can ignore this email.</p>" +
+            $"<p><a href=\"{safeUrl}\">Reset your password</a></p>" +
+            "<p>This link expires after a short time and can only be used once.</p></div>";
+
+        try
+        {
+            using var client = new SmtpClient(_settings.Smtp.Host, _settings.Smtp.Port)
+            {
+                EnableSsl = _settings.Smtp.UseSsl,
+                Timeout = 5000
+            };
+            if (!string.IsNullOrEmpty(_settings.Smtp.User))
+                client.Credentials = new NetworkCredential(_settings.Smtp.User, _settings.Smtp.Password);
+
+            using var mail = new MailMessage(_settings.Smtp.From, user.Email, subject, body) { IsBodyHtml = true };
+            await client.SendMailAsync(mail, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogError("Password reset email could not be sent ({Error}).", ex.GetType().Name);
+        }
+    }
+
+    public async Task<bool> CompletePasswordResetAsync(CompletePasswordResetRequest request, CancellationToken ct)
+    {
+        var user = await _users.FindByEmailAsync(request.Email.Trim());
+        if (user is null || !user.IsActive) return false;
+
+        var result = await _users.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        return result.Succeeded;
     }
 
     public async Task<UserProfileDto> GetProfileAsync(CancellationToken ct)
