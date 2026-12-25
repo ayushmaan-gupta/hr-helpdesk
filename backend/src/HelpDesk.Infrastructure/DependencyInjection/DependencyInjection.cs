@@ -45,7 +45,8 @@ public static class DependencyInjection
                 options.User.RequireUniqueEmail = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<HelpDeskDbContext>();
+            .AddEntityFrameworkStores<HelpDeskDbContext>()
+            .AddDefaultTokenProviders();
 
         var settings = AppSettings.From(configuration);
         services.AddSingleton(settings);

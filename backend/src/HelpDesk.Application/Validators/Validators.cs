@@ -14,6 +14,29 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     }
 }
 
+public sealed class PasswordResetRequestValidator : AbstractValidator<PasswordResetRequest>
+{
+    public PasswordResetRequestValidator()
+    {
+        RuleFor(x => x.Email).NotEmpty().WithMessage("Enter your work email.")
+            .EmailAddress().WithMessage("Enter a valid email address.");
+    }
+}
+
+public sealed class CompletePasswordResetRequestValidator : AbstractValidator<CompletePasswordResetRequest>
+{
+    public CompletePasswordResetRequestValidator()
+    {
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(200);
+        RuleFor(x => x.Token).NotEmpty();
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(8)
+            .Matches("[A-Z]").WithMessage("Password needs an uppercase letter.")
+            .Matches("[a-z]").WithMessage("Password needs a lowercase letter.")
+            .Matches("[0-9]").WithMessage("Password needs a digit.")
+            .Matches("[^a-zA-Z0-9]").WithMessage("Password needs a symbol.");
+    }
+}
+
 public sealed class CreateRequestDtoValidator : AbstractValidator<CreateRequestDto>
 {
     public CreateRequestDtoValidator()

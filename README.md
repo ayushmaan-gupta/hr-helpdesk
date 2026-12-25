@@ -109,6 +109,7 @@ Infrastructure services; controllers only call services and return DTOs.
 - Confidential grievances: visible only to the requester, its assignee and Admin; e-mails contain no title or description; blocked from the AI service by a hard guard (unit tested); counts only in reports.
 - Every endpoint is checked on the server (401/403). Angular guards only improve the experience.
 - Login: generic error, lockout after 5 failures (15 min), Admin unlock, rate limit 10/min per IP, JWT with expiry, 401 triggers automatic logout.
+- Password reset: generic request response, single-use Identity reset token, and rate limit 5 requests per 5 min per IP. Reset links are sent through the configured SMTP server.
 - Uploads: type, size and file-signature checks; random names; stored outside any web root; downloads only through an authorised endpoint.
 - Secrets only from environment variables; `.env` is git-ignored, `.env.example` is committed.
 
@@ -131,7 +132,7 @@ Infrastructure services; controllers only call services and return DTOs.
 
 Swagger at `/swagger` (paste a JWT from `POST /api/auth/login`). Every interactive element has a `data-testid`.
 `POST /api/test/reset` clears requests and restores seed data when `Testing__EnableTestEndpoints=true`.
-Outgoing mail goes to smtp4dev only.
+Outgoing notification and password-reset mail use the configured SMTP server (smtp4dev in the local Docker setup).
 
 ## Known issues and limits
 
