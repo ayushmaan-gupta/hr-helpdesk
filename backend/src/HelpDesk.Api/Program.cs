@@ -5,6 +5,7 @@ using HelpDesk.Api.Infrastructure;
 using HelpDesk.Application.Common;
 using HelpDesk.Application.DependencyInjection;
 using HelpDesk.Application.Interfaces;
+using HelpDesk.Api.Services;
 using HelpDesk.Infrastructure.DependencyInjection;
 using HelpDesk.Infrastructure.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -24,6 +25,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+builder.Services.AddMemoryCache(options => options.SizeLimit = 2000);
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<MessageEnhancementService>();
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
@@ -89,6 +93,18 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(5),
                 QueueLimit = 0
             }));
+    options.AddPolicy("message-enhance", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirst("sub")?.Value
+                ?? httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 
 var origins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:4200")
@@ -119,8 +135,8 @@ if (string.Equals(builder.Configuration["Https:Redirect"], "true", StringCompari
     app.UseHttpsRedirection();
 
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment()

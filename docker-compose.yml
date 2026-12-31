@@ -44,6 +44,9 @@ services:
       Testing__EnableTestEndpoints: ${ENABLE_TEST_ENDPOINTS}
       Swagger__Enabled: "true"
       Ai__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Ai__EnhanceApiKey: ${AI_API_KEY:-${GROQ_API_KEY:-}}
+      Ai__EnhanceEndpoint: ${AI_ENDPOINT:-https://api.groq.com/openai/v1/chat/completions}
+      Ai__EnhanceModel: ${AI_MODEL:-openai/gpt-oss-20b}
     ports:
       - "5163:8080"
     volumes:

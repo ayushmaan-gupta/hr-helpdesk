@@ -72,7 +72,7 @@ cd frontend && npm run build
 
 xUnit + Moq cover: status transition table, working-day calculator, priority rules, assignment selection,
 approval and self-approval block, access rules (404 for others), details/attachment validation,
-AI confidentiality guard and template fallback, login lockout behaviour.
+AI confidentiality guard and template fallback, message-enhancement mock/cache behavior, and login lockout behaviour.
 
 ## Architecture
 
@@ -125,7 +125,8 @@ Infrastructure services; controllers only call services and return DTOs.
 | `Storage__Root`, `Storage__MaxUploadMb` | Upload folder and size limit |
 | `Seed__Password`, `Seed__DemoData` | Seed account password, sample requests |
 | `Testing__EnableTestEndpoints` | `POST /api/test/reset` for QA. Keep `false` in production |
-| `Ai__ApiKey`, `Ai__Model`, `Ai__TimeoutSeconds` | Optional AI letter drafts. Without a key the template is used |
+| `Ai__ApiKey`, `Ai__Model`, `Ai__Endpoint`, `Ai__TimeoutSeconds` | Optional AI letter drafts. Without a key the template is used |
+| `Ai__EnhanceApiKey`, `Ai__EnhanceModel`, `Ai__EnhanceEndpoint` | Optional message enhancement settings. Docker maps `AI_API_KEY`, `AI_ENDPOINT`, and `AI_MODEL` to the Groq OpenAI-compatible API (defaults to `openai/gpt-oss-20b`); without a key the composer uses its local mock rewrite. Configured requests are cached briefly and limited to 15 per user per minute |
 | `Swagger__Enabled` | Swagger UI outside Development |
 
 ## QA support

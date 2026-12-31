@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,13 +14,14 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { PriorityBadgeComponent, StatusBadgeComponent } from '../../shared/badges.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PagerComponent } from '../../shared/pager.component';
+import { AiEnhanceToolbarComponent, EnhanceRole, EnhanceTicketContext } from '../../shared/ai-enhance-toolbar.component';
 
 type Scope = 'my' | 'assigned' | 'accessible';
 
 @Component({
   selector: 'app-request-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, IconComponent, StatusBadgeComponent, PriorityBadgeComponent, AvatarComponent, PagerComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, IconComponent, StatusBadgeComponent, PriorityBadgeComponent, AvatarComponent, PagerComponent, AiEnhanceToolbarComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -238,8 +239,18 @@ type Scope = 'my' | 'assigned' | 'accessible';
               @if (selected.permissions.canComment) {
                 <form class="drawer-comment-form" [formGroup]="quickComment" (ngSubmit)="sendQuickComment(selected)">
                   <label for="quick-comment">Add a comment</label>
-                  <textarea id="quick-comment" rows="3" formControlName="content" placeholder="Write a message…" data-testid="drawer-comment"></textarea>
-                  <button class="btn primary sm" type="submit" [disabled]="!quickComment.value.content?.trim() || detailCommentBusy()"><app-icon name="send" [size]="15" />Send comment</button>
+                  <textarea #quickCommentInput id="quick-comment" rows="3" formControlName="content" placeholder="Write a message…" aria-label="Message" data-testid="drawer-comment" (input)="onQuickDraftInput($event)" (keydown)="onQuickCommentKeydown($event)"></textarea>
+                  @if (quickEnhancedUndo() !== null) {
+                    <button class="enhanced-undo" type="button" (click)="undoQuickEnhancement()">Enhanced · Undo</button>
+                  }
+                  <div class="row">
+                    <span class="spacer"></span>
+                    @if (auth.role() === 'Requester' || auth.role() === 'Assignee') {
+                      <app-ai-enhance-toolbar [draft]="quickComment.controls.content.value" [role]="enhanceRole()"
+                        [ticketContext]="enhanceContext(selected)" (useEnhancedText)="useQuickEnhancedDraft($event)" />
+                    }
+                    <button class="btn primary sm" type="submit" [disabled]="!quickComment.value.content?.trim() || detailCommentBusy()"><app-icon name="send" [size]="15" />Send comment</button>
+                  </div>
                 </form>
               }
             }
@@ -297,9 +308,11 @@ type Scope = 'my' | 'assigned' | 'accessible';
     .drawer-timeline time, .drawer-comment time { color: var(--faint); font-size: .72rem; }
     .drawer-comment { padding: 10px 12px; border-radius: 9px; background: var(--bg); }
     .drawer-comment time { float: right; }
-    .drawer-comment-form { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+    .drawer-comment-form { position: relative; display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line-2); }
     .drawer-comment-form label { font-size: .85rem; font-weight: 700; }
-    .drawer-comment-form .btn { align-self: flex-end; }
+    .drawer-comment-form .row { justify-content: flex-end; }
+    .enhanced-undo { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--brand-d); font-size: .78rem; font-weight: 600; }
+    .enhanced-undo:hover { text-decoration: underline; }
     @keyframes drawer-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes drawer-slide { from { transform: translateX(18px); opacity: .7; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .detail-drawer, .drawer-backdrop { animation: none; } }
@@ -357,6 +370,10 @@ export class RequestListComponent {
   detailError = signal('');
   detailCommentBusy = signal(false);
   quickComment = this.fb.nonNullable.group({ content: '' });
+  quickEnhancedUndo = signal<string | null>(null);
+  private quickEnhancedText = '';
+  @ViewChild('quickCommentInput') quickCommentInput?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild(AiEnhanceToolbarComponent, { read: ElementRef }) enhanceToolbar?: ElementRef<HTMLElement>;
 
   tabs = STATUSES.filter(s => s !== 'Reopened');
   label = STATUS_LABEL;
@@ -477,6 +494,7 @@ export class RequestListComponent {
       this.router.navigate(['/requests', r.id]);
       return;
     }
+    this.quickEnhancedUndo.set(null);
     this.detailOpen.set(true);
     this.detail.set(null);
     this.detailError.set('');
@@ -491,11 +509,13 @@ export class RequestListComponent {
     this.detailOpen.set(false);
     this.detail.set(null);
     this.quickComment.reset({ content: '' });
+    this.quickEnhancedUndo.set(null);
   }
 
   sendQuickComment(request: RequestDetail) {
     const content = this.quickComment.controls.content.value.trim();
     if (!content || this.detailCommentBusy()) return;
+    this.quickEnhancedUndo.set(null);
     this.detailCommentBusy.set(true);
     this.api.comment(request.summary.id, content, false).subscribe({
       next: () => {
@@ -509,8 +529,55 @@ export class RequestListComponent {
     });
   }
 
+  enhanceRole(): EnhanceRole {
+    return this.auth.role() === 'Assignee' ? 'assignee' : 'employee';
+  }
+
+  enhanceContext(request: RequestDetail): EnhanceTicketContext {
+    const lastMessage = request.comments.filter(comment => !comment.isInternal).at(-1)?.content;
+    return {
+      referenceId: request.summary.referenceNumber,
+      title: request.summary.title,
+      status: STATUS_LABEL[request.summary.status],
+      ...(lastMessage ? { lastMessage } : {})
+    };
+  }
+
+  useQuickEnhancedDraft(text: string) {
+    this.quickEnhancedUndo.set(this.quickComment.controls.content.value);
+    this.quickEnhancedText = text;
+    this.quickComment.controls.content.setValue(text);
+    queueMicrotask(() => this.quickCommentInput?.nativeElement.focus());
+  }
+
+  undoQuickEnhancement() {
+    const original = this.quickEnhancedUndo();
+    if (original === null) return;
+    this.quickComment.controls.content.setValue(original);
+    this.quickEnhancedUndo.set(null);
+    queueMicrotask(() => this.quickCommentInput?.nativeElement.focus());
+  }
+
+  onQuickDraftInput(event: Event) {
+    const textarea = event.target as HTMLTextAreaElement;
+    if (this.quickEnhancedUndo() !== null && textarea.value !== this.quickEnhancedText)
+      this.quickEnhancedUndo.set(null);
+  }
+
+  onQuickCommentKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      const request = this.detail();
+      if (request) this.sendQuickComment(request);
+    }
+  }
+
   @HostListener('document:keydown', ['$event'])
   closeDrawerOnEscape(event: KeyboardEvent) {
-    if (event.key === 'Escape' && this.detailOpen()) this.closeDetail();
+    if (event.key === 'Escape' && this.detailOpen()) {
+      const toolbar = this.enhanceToolbar?.nativeElement;
+      if (toolbar?.querySelector('[aria-expanded="true"], .preview, .notice')) return;
+      this.closeDetail();
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminApi, RequestsApi } from '../../core/api';
@@ -13,6 +13,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { PriorityBadgeComponent, StatusBadgeComponent } from '../../shared/badges.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ModalComponent } from '../../shared/modal.component';
+import { AiEnhanceToolbarComponent, EnhanceRole, EnhanceTicketContext } from '../../shared/ai-enhance-toolbar.component';
 
 type Tab = 'conversation' | 'files' | 'history';
 type Dialog =
@@ -26,7 +27,7 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
 @Component({
   selector: 'app-request-detail',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, IconComponent, StatusBadgeComponent, PriorityBadgeComponent, AvatarComponent, ModalComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, IconComponent, StatusBadgeComponent, PriorityBadgeComponent, AvatarComponent, ModalComponent, AiEnhanceToolbarComponent],
   template: `
     <div class="page">
       <a class="back" routerLink="/" (click)="$event.preventDefault(); goBack()" data-testid="back-link"><app-icon name="left" [size]="16" />Back to requests</a>
@@ -112,12 +113,19 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
                   </div>
                   @if (r.permissions.canComment || r.permissions.canAddInternalNote) {
                     <form class="composer" [formGroup]="commentForm" (ngSubmit)="sendComment()" data-testid="comment-form">
-                      <textarea formControlName="content" rows="3" [placeholder]="commentForm.value.internal ? 'Write a note only HR can see' : 'Write a message'" aria-label="Message" data-testid="comment-input"></textarea>
+                      <textarea #commentInput formControlName="content" rows="3" [placeholder]="commentForm.value.internal ? 'Write a note only HR can see' : 'Write a message'" aria-label="Message" data-testid="comment-input" (input)="onDraftInput($event)" (keydown)="onComposerKeydown($event)"></textarea>
+                      @if (enhancedUndo() !== null) {
+                        <button class="enhanced-undo" type="button" (click)="undoEnhancement()">Enhanced · Undo</button>
+                      }
                       <div class="row">
                         @if (r.permissions.canAddInternalNote) {
                           <label class="check small"><input type="checkbox" formControlName="internal" data-testid="internal-toggle" />Internal note, hidden from the requester</label>
                         }
                         <span class="spacer"></span>
+                        @if (auth.role() === 'Requester' || auth.role() === 'Assignee') {
+                          <app-ai-enhance-toolbar [draft]="commentForm.controls.content.value" [role]="enhanceRole()"
+                            [ticketContext]="enhanceContext()" (useEnhancedText)="useEnhancedDraft($event)" />
+                        }
                         <button class="btn primary sm" type="submit" [disabled]="busy() || !commentForm.value.content?.trim()" data-testid="comment-send"><app-icon name="send" [size]="15" />Send</button>
                       </div>
                     </form>
@@ -274,7 +282,9 @@ interface TimelineItem { at: string; icon: string; title: string; detail?: strin
     .msg { display: flex; gap: 12px; align-items: flex-start; } .bubble { background: var(--bg); border-radius: 4px 14px 14px 14px; padding: 10px 14px; max-width: 640px; min-width: 0; }
     .mine .bubble { background: var(--brand-soft); } .internal .bubble { background: var(--amber-soft); border: 1px dashed var(--amber-border); }
     .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; } .bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .composer { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .composer { position: relative; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .enhanced-undo { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--brand-d); font-size: .78rem; font-weight: 600; }
+    .enhanced-undo:hover { text-decoration: underline; }
     .files { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
     .file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; flex-wrap: wrap; }
     .fi { width: 36px; height: 36px; border-radius: 10px; background: var(--slate-soft); display: grid; place-items: center; color: var(--muted); } .fi.out { background: var(--green-soft); color: var(--green-text); }
@@ -312,6 +322,9 @@ export class RequestDetailComponent {
   forceNeeded = signal(false);
   ai = signal<AiDraft | null>(null);
   drafting = signal(false);
+  enhancedUndo = signal<string | null>(null);
+  private enhancedText = '';
+  @ViewChild('commentInput') commentInput?: ElementRef<HTMLTextAreaElement>;
 
   bytes = formatBytes;
   ago = timeAgo;
@@ -420,11 +433,54 @@ export class RequestDetailComponent {
   sendComment() {
     const { content, internal } = this.commentForm.getRawValue();
     if (!content.trim()) return;
+    this.enhancedUndo.set(null);
     this.busy.set(true); this.actionError.set('');
     this.api.comment(this.id(), content.trim(), internal).subscribe({
       next: () => { this.commentForm.reset({ content: '', internal: false }); this.refresh(); },
       error: e => { this.busy.set(false); this.actionError.set(toApiError(e).message); }
     });
+  }
+
+  enhanceRole(): EnhanceRole {
+    return this.auth.role() === 'Assignee' ? 'assignee' : 'employee';
+  }
+
+  enhanceContext(): EnhanceTicketContext {
+    const request = this.d();
+    const lastMessage = request?.comments.filter(comment => !comment.isInternal).at(-1)?.content;
+    return {
+      referenceId: request?.summary.referenceNumber ?? '',
+      title: request?.summary.title ?? '',
+      status: request ? STATUS_LABEL[request.summary.status] : '',
+      ...(lastMessage ? { lastMessage } : {})
+    };
+  }
+
+  useEnhancedDraft(text: string) {
+    this.enhancedUndo.set(this.commentForm.controls.content.value);
+    this.enhancedText = text;
+    this.commentForm.controls.content.setValue(text);
+    queueMicrotask(() => this.commentInput?.nativeElement.focus());
+  }
+
+  undoEnhancement() {
+    const original = this.enhancedUndo();
+    if (original === null) return;
+    this.commentForm.controls.content.setValue(original);
+    this.enhancedUndo.set(null);
+    queueMicrotask(() => this.commentInput?.nativeElement.focus());
+  }
+
+  onDraftInput(event: Event) {
+    const textarea = event.target as HTMLTextAreaElement;
+    if (this.enhancedUndo() !== null && textarea.value !== this.enhancedText) this.enhancedUndo.set(null);
+  }
+
+  onComposerKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      this.sendComment();
+    }
   }
 
   upload(ev: Event, isOutput: boolean) {
